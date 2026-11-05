@@ -1,0 +1,17 @@
+[
+  {
+    "id": "usr-super-idris",
+    "email": "drisatech@gmail.com",
+    "fullName": "Engr. Idris A.",
+    "role": "SUPER_ADMIN",
+    "isActive": true,
+    "passwordHash": "102f3b5b894e4ef449fdcf9670d1d0be317585d38ea0045788ad0a9c9574913a6f5ef854132b9ffdc6424f0e9ca82e23f682845d3b62881f8ae6f93928614a0f",
+    "salt": "32f3885a0f4100e5c17171cf11945255",
+    "badge": "NERAMP-DEV-001",
+    "jurisdiction": "National Infrastructure & Security (Full System Access)",
+    "lastLogin": "2026-10-23T09:36:54.256Z",
+    "createdAt": "2026-06-01T08:00:00Z",
+    "updatedAt": "2026-10-23T09:36:49.108Z",
+    "approvalStatus": "APPROVED"
+  }
+]

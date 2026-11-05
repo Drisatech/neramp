@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "savedAt": "2026-11-05T09:07:07.537Z",
+  "recordCount": 0,
+  "resultSheetsCount": 0,
+  "elections": [
+    {
+      "id": "elec-2026-gov-osun",
+      "title": "Governorship Election - Osun - 2026-08-15",
+      "electionType": "GOVERNORSHIP",
+      "date": "2026-08-15",
+      "status": "CONCLUDED",
+      "hasBeenHeld": true,
+      "sourceReference": "INEC Official Portal Reference: https://inecelectionresults.ng",
+      "isDemonstration": false,
+      "stateCode": "OSUN",
+      "stateName": "Osun State"
+    },
+    {
+      "id": "elec-2026-gov-ekiti",
+      "title": "Governorship Election - Ekiti - 2026-06-20",
+      "electionType": "GOVERNORSHIP",
+      "date": "2026-06-20",
+      "status": "CONCLUDED",
+      "hasBeenHeld": true,
+      "sourceReference": "INEC Official Portal Reference: https://inecelectionresults.ng",
+      "isDemonstration": false,
+      "stateCode": "EKITI",
+      "stateName": "Ekiti State"
+    }
+  ],
+  "pollingUnits": [],
+  "resultSheets": {},
+  "discrepancies": [],
+  "incidents": [],
+  "auditLogs": []
+}
