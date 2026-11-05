@@ -83,6 +83,7 @@ export const VoiceAssistantWidget: React.FC = () => {
   // Voice states: IDLE | LISTENING | PROCESSING | SPEAKING
   const [voiceState, setVoiceState] = useState<'IDLE' | 'LISTENING' | 'PROCESSING' | 'SPEAKING'>('IDLE');
   const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [audioLevel, setAudioLevel] = useState(0);
   const [liveTranscriptPreview, setLiveTranscriptPreview] = useState('');
   const [textInput, setTextInput] = useState('');
   const [isMuted, setIsMuted] = useState(false);
@@ -106,11 +107,15 @@ export const VoiceAssistantWidget: React.FC = () => {
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [lastSpokenTurn, setLastSpokenTurn] = useState<ConversationTurn | null>(null);
 
-  // Refs for audio recording & playback
+  // Refs for audio recording, live speech transcript (preventing stale React closures), & playback
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recognitionRef = useRef<any>(null);
+  const liveTranscriptRef = useRef<string>('');
+  const hasSubmittedTurnRef = useRef<boolean>(false);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const vadIntervalRef = useRef<number | null>(null);
   const recordingTimerRef = useRef<number | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
@@ -247,14 +252,24 @@ export const VoiceAssistantWidget: React.FC = () => {
     }
     try {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = bcp47;
-      utterance.rate = speechRate;
+      // Normalize acronyms for natural Nigerian speech cadence
+      const cleanText = text
+        .replace(/\bPU\b/g, 'Polling Unit')
+        .replace(/\bPUs\b/g, 'Polling Units')
+        .replace(/\bLGA\b/g, 'Local Government')
+        .replace(/\bForm EC8A\b/gi, 'Form E C 8 A');
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = bcp47 || 'en-NG';
+      utterance.rate = speechRate * 0.97;
+      utterance.pitch = bcp47.startsWith('yo') || bcp47.startsWith('ig') ? 1.04 : 0.96;
 
       const voices = window.speechSynthesis.getVoices();
-      const langPrefix = bcp47.split('-')[0].toLowerCase();
+      const langPrefix = (bcp47 || 'en-NG').split('-')[0].toLowerCase();
+      // Prioritize realistic Nigerian voices (en-NG, Microsoft Abeo/Ezinne, Google Nigeria, ha-NG, ig-NG, yo-NG)
       const matchedVoice =
         voices.find((v) => v.lang.toLowerCase() === bcp47.toLowerCase()) ||
+        voices.find((v) => /nigeria|abeo|ezinne|en-ng|ha-ng|ig-ng|yo-ng/i.test(`${v.name} ${v.lang}`)) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix) && /africa|ng|gh|ke|za/i.test(v.lang)) ||
         voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ||
         voices.find((v) => v.lang.toLowerCase().includes('ng')) ||
         voices.find((v) => v.lang.toLowerCase().startsWith('en'));
@@ -273,14 +288,89 @@ export const VoiceAssistantWidget: React.FC = () => {
     }
   };
 
-  // Start Microphone Recording (interrupts speech if currently speaking)
+  const cleanupAudioResources = () => {
+    if (vadIntervalRef.current) {
+      window.clearInterval(vadIntervalRef.current);
+      vadIntervalRef.current = null;
+    }
+    if (recordingTimerRef.current) {
+      window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    if (audioContextRef.current) {
+      try {
+        audioContextRef.current.close();
+      } catch {
+        // ignore
+      }
+      audioContextRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
+    setAudioLevel(0);
+  };
+
+  // Start Microphone Recording (interrupts speech if currently speaking, with auto silence detection)
   const startListening = async () => {
     setErrorMessage(null);
     stopAssistantSpeech();
+    cleanupAudioResources();
     setLiveTranscriptPreview('');
+    liveTranscriptRef.current = '';
+    hasSubmittedTurnRef.current = false;
     audioChunksRef.current = [];
 
+    const SpeechRecognitionAPI =
+      typeof window !== 'undefined'
+        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+        : null;
+
+    // Start browser SpeechRecognition for instant real-time transcript capture
+    if (SpeechRecognitionAPI) {
+      try {
+        const recognition = new SpeechRecognitionAPI();
+        const langObj = SUPPORTED_LANGUAGES.find((l) => l.code === selectedLang);
+        recognition.lang = langObj?.bcp47 || 'en-NG';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.onresult = (event: any) => {
+          let fullTranscript = '';
+          for (let i = 0; i < event.results.length; i++) {
+            fullTranscript += event.results[i][0].transcript + ' ';
+          }
+          const cleaned = fullTranscript.trim();
+          if (cleaned) {
+            liveTranscriptRef.current = cleaned;
+            setLiveTranscriptPreview(cleaned);
+          }
+        };
+        recognition.onerror = () => {
+          // Ignore SpeechRecognition errors; MediaRecorder + server multimodal STT handles audio capture
+        };
+        recognition.start();
+        recognitionRef.current = recognition;
+      } catch {
+        // Ignore if browser SpeechRecognition is already active or unsupported
+      }
+    }
+
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (recognitionRef.current) {
+        // Fallback to SpeechRecognition-only mode if getUserMedia is unavailable
+        setVoiceState('LISTENING');
+        setRecordingSeconds(0);
+        recordingTimerRef.current = window.setInterval(() => {
+          setRecordingSeconds((s) => {
+            if (s >= 6 && liveTranscriptRef.current.trim().length >= 2) {
+              stopListening();
+            }
+            return s + 1;
+          });
+        }, 1000);
+        return;
+      }
       setErrorMessage(
         'Microphone recording is not supported in this browser environment. You can still type your question in English, Hausa, Igbo, Yoruba, or Nigerian Pidgin below.'
       );
@@ -288,12 +378,20 @@ export const VoiceAssistantWidget: React.FC = () => {
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
       mediaStreamRef.current = stream;
 
       const preferredMime =
         typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
           ? 'audio/webm;codecs=opus'
+          : typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
           : typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4')
           ? 'audio/mp4'
           : '';
@@ -309,65 +407,77 @@ export const VoiceAssistantWidget: React.FC = () => {
       };
 
       recorder.onstop = async () => {
-        // Release microphone hardware indicator immediately
-        if (mediaStreamRef.current) {
-          mediaStreamRef.current.getTracks().forEach((track) => track.stop());
-          mediaStreamRef.current = null;
-        }
-        if (recordingTimerRef.current) {
-          window.clearInterval(recordingTimerRef.current);
-          recordingTimerRef.current = null;
-        }
+        cleanupAudioResources();
+        if (hasSubmittedTurnRef.current) return;
+        hasSubmittedTurnRef.current = true;
 
-        const capturedTextPreview = liveTranscriptPreview.trim();
+        const capturedTextPreview = liveTranscriptRef.current.trim();
         const audioBlob = new Blob(audioChunksRef.current, {
           type: recorder.mimeType || 'audio/webm',
         });
 
-        if (capturedTextPreview.length >= 2) {
-          await handleSendQuery({ text: capturedTextPreview });
-        } else if (audioBlob.size > 400) {
+        if (audioBlob.size > 200) {
           const reader = new FileReader();
           reader.onloadend = async () => {
             const base64String = String(reader.result || '');
-            if (base64String) {
-              await handleSendQuery({
-                audioBase64: base64String,
-                mimeType: audioBlob.type || 'audio/webm',
-              });
-            }
+            await handleSendQuery({
+              text: capturedTextPreview.length >= 2 ? capturedTextPreview : undefined,
+              audioBase64: base64String || undefined,
+              mimeType: audioBlob.type || 'audio/webm',
+            });
           };
           reader.readAsDataURL(audioBlob);
+        } else if (capturedTextPreview.length >= 2) {
+          await handleSendQuery({ text: capturedTextPreview });
         } else {
           setVoiceState('IDLE');
           setErrorMessage('No speech was detected. Please tap the microphone and speak your question clearly.');
         }
       };
 
-      // Also start browser SpeechRecognition if available for instant live captioning
-      const SpeechRecognitionAPI =
-        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SpeechRecognitionAPI) {
-        try {
-          const recognition = new SpeechRecognitionAPI();
-          const langObj = SUPPORTED_LANGUAGES.find((l) => l.code === selectedLang);
-          recognition.lang = langObj?.bcp47 || 'en-NG';
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          recognition.onresult = (event: any) => {
-            let interim = '';
-            for (let i = 0; i < event.results.length; i++) {
-              interim += event.results[i][0].transcript + ' ';
+      // Set up Web Audio API voice activity & silence detection so speaking works naturally without requiring a second click
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioCtx) {
+          const audioCtx = new AudioCtx();
+          audioContextRef.current = audioCtx;
+          const source = audioCtx.createMediaStreamSource(stream);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 512;
+          source.connect(analyser);
+          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+          let hasSpoken = false;
+          let silentDurationMs = 0;
+          const startedAt = Date.now();
+
+          vadIntervalRef.current = window.setInterval(() => {
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+              sum += dataArray[i];
             }
-            if (interim.trim()) {
-              setLiveTranscriptPreview(interim.trim());
+            const avg = sum / dataArray.length;
+            const normalizedLevel = Math.min(100, Math.round((avg / 65) * 100));
+            setAudioLevel(normalizedLevel);
+
+            const hasTranscriptWords = liveTranscriptRef.current.trim().length >= 3;
+            if (normalizedLevel > 16 || hasTranscriptWords) {
+              hasSpoken = true;
+              silentDurationMs = 0;
+            } else if (hasSpoken) {
+              silentDurationMs += 150;
             }
-          };
-          recognition.start();
-          recognitionRef.current = recognition;
-        } catch {
-          // Ignore if browser SpeechRecognition is not active; MediaRecorder handles audio capture
+
+            const elapsedMs = Date.now() - startedAt;
+            // Auto-stop 1.8s after user finishes speaking, or after 15s max recording
+            if ((hasSpoken && silentDurationMs >= 1800 && elapsedMs >= 1600) || elapsedMs >= 15000) {
+              stopListening();
+            }
+          }, 150);
         }
+      } catch {
+        // Ignore if AudioContext is restricted; user can tap Stop manually
       }
 
       mediaRecorderRef.current = recorder;
@@ -378,6 +488,12 @@ export const VoiceAssistantWidget: React.FC = () => {
         setRecordingSeconds((s) => s + 1);
       }, 1000);
     } catch (err: any) {
+      cleanupAudioResources();
+      if (recognitionRef.current) {
+        // Keep SpeechRecognition running even if MediaRecorder failed
+        setVoiceState('LISTENING');
+        return;
+      }
       setVoiceState('IDLE');
       if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
         setErrorMessage(
@@ -404,7 +520,14 @@ export const VoiceAssistantWidget: React.FC = () => {
       setVoiceState('PROCESSING');
       mediaRecorderRef.current.stop();
     } else {
-      setVoiceState('IDLE');
+      cleanupAudioResources();
+      const captured = liveTranscriptRef.current.trim();
+      if (captured.length >= 2 && !hasSubmittedTurnRef.current) {
+        hasSubmittedTurnRef.current = true;
+        handleSendQuery({ text: captured });
+      } else {
+        setVoiceState('IDLE');
+      }
     }
   };
 
@@ -831,12 +954,20 @@ export const VoiceAssistantWidget: React.FC = () => {
                 )}
               </button>
 
-              {/* Status Banner under Microphone */}
-              <div className="mt-2.5 min-h-[24px]" aria-live="polite">
+              {/* Status Banner & Live Voice Level Meter under Microphone */}
+              <div className="mt-2.5 min-h-[24px] flex flex-col items-center gap-1.5" aria-live="polite">
                 {voiceState === 'LISTENING' && (
-                  <p className="text-xs font-bold text-rose-600">
-                    Listening now... Speak in English, Hausa, Igbo, Yoruba, or Pidgin, then tap Stop.
-                  </p>
+                  <>
+                    <div className="w-44 h-2 rounded-full bg-slate-200 overflow-hidden border border-slate-300">
+                      <div
+                        className="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-150"
+                        style={{ width: `${Math.max(12, audioLevel)}%` }}
+                      />
+                    </div>
+                    <p className="text-xs font-bold text-rose-600">
+                      Listening... Speak in English, Hausa, Igbo, Yoruba, or Pidgin (auto-sends when you pause, or tap Stop).
+                    </p>
+                  </>
                 )}
                 {voiceState === 'PROCESSING' && (
                   <p className="text-xs font-bold text-amber-700">
@@ -845,7 +976,7 @@ export const VoiceAssistantWidget: React.FC = () => {
                 )}
                 {voiceState === 'SPEAKING' && (
                   <p className="text-xs font-bold text-emerald-700">
-                    NERAMP is speaking ({detectedLangLabel}). Tap the microphone anytime to interrupt.
+                    NERAMP is speaking in realistic Nigerian tone ({detectedLangLabel}). Tap the microphone anytime to interrupt.
                   </p>
                 )}
                 {voiceState === 'IDLE' && (

@@ -82,13 +82,13 @@ export const AccessibilityMenu: React.FC = () => {
 
   return (
     <>
-      {/* Floating Quick-Access PWD Accessibility Trigger Button (Bottom Right) */}
+      {/* Floating Quick-Access PWD Accessibility Trigger Button (Bottom Right - hidden on mobile view so only TALK TO NERAMP shows at bottom) */}
       <button
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label="Open PWD Accessibility and Display Settings (Shortcut: Alt + A)"
         title="PWD Accessibility & Theme Options (Alt + A)"
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white shadow-lg border-2 border-white/90 cursor-pointer transition-transform hover:scale-105 focus:outline-2 focus:outline-amber-400"
+        className="fixed bottom-5 right-5 z-40 hidden md:flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white shadow-lg border-2 border-white/90 cursor-pointer transition-transform hover:scale-105 focus:outline-2 focus:outline-amber-400"
       >
         <Accessibility className="w-5 h-5 shrink-0" />
         <span className="text-xs font-bold tracking-wide hidden sm:inline">PWD Accessibility</span>

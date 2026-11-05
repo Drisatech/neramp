@@ -71,45 +71,50 @@ export const LANGUAGE_METADATA: Record<
     name: 'English',
     nativeName: 'English (Nigeria)',
     bcp47: 'en-NG',
-    ttsStyle: 'Warm, clear, articulate Nigerian English broadcast presenter, neutral and trustworthy',
-    ttsVoice: 'Kore',
-    speechNote: 'Full neural speech synthesis and recognition in Nigerian English.',
+    ttsStyle:
+      'Authentic Nigerian speaker from Lagos/Abuja speaking Nigerian English with a rich, warm, unmistakable Nigerian accent, natural Nigerian syllable-timed rhythm, resonant chest voice, and friendly Nigerian civic broadcaster cadence',
+    ttsVoice: 'Charon',
+    speechNote: 'Realistic Nigerian English vocal persona and intonation.',
   },
   pcm: {
     code: 'pcm',
     name: 'Nigerian Pidgin',
     nativeName: 'Naija Pidgin',
     bcp47: 'en-NG',
-    ttsStyle: 'Natural, warm, friendly Nigerian speaker reading Nigerian Pidgin English clearly at a steady conversational pace',
+    ttsStyle:
+      'Authentic Nigerian speaker from Lagos/Warri speaking natural Naija Pidgin English with a rich, warm, expressive Nigerian accent, genuine Nigerian street-smart conversational rhythm, and clear friendly Nigerian inflection',
     ttsVoice: 'Puck',
-    speechNote: 'Uses Nigerian English neural acoustic voice adapted for natural Naija Pidgin cadence.',
+    speechNote: 'Realistic Nigerian Pidgin vocal persona with authentic Naija cadence.',
   },
   ha: {
     code: 'ha',
     name: 'Hausa',
     nativeName: 'Harshen Hausa',
     bcp47: 'ha-NG',
-    ttsStyle: 'Clear, fluent, respectful Hausa radio announcer from Northern Nigeria, steady pronunciation',
-    ttsVoice: 'Charon',
-    speechNote: 'Multilingual neural speech synthesis and recognition for Hausa.',
+    ttsStyle:
+      'Native Nigerian Hausa speaker from Kano, Northern Nigeria, speaking authentic Harshen Hausa with realistic Northern Nigerian Hausa accent, natural glottal consonants, and warm, respectful radio presenter intonation',
+    ttsVoice: 'Fenrir',
+    speechNote: 'Realistic Northern Nigerian Hausa vocal persona and pronunciation.',
   },
   ig: {
     code: 'ig',
     name: 'Igbo',
     nativeName: 'Asụsụ Igbo',
     bcp47: 'ig-NG',
-    ttsStyle: 'Clear, fluent, warm Igbo broadcast speaker from Southeastern Nigeria, natural tonal pronunciation',
+    ttsStyle:
+      'Native Nigerian Igbo speaker from Enugu/Onitsha, Southeastern Nigeria, speaking authentic Asụsụ Igbo with realistic Southeastern Nigerian Igbo accent, natural Igbo tonal melody, and warm, clear Nigerian cadence',
     ttsVoice: 'Zephyr',
-    speechNote: 'Multilingual neural speech synthesis and recognition for Igbo.',
+    speechNote: 'Realistic Southeastern Nigerian Igbo vocal persona and tonal cadence.',
   },
   yo: {
     code: 'yo',
     name: 'Yoruba',
     nativeName: 'Èdè Yorùbá',
     bcp47: 'yo-NG',
-    ttsStyle: 'Clear, fluent, respectful Yoruba broadcast speaker from Southwestern Nigeria, accurate tonal cadence',
+    ttsStyle:
+      'Native Nigerian Yoruba speaker from Ibadan/Lagos, Southwestern Nigeria, speaking authentic Èdè Yorùbá with realistic Southwestern Nigerian Yoruba accent, accurate Yoruba three-level tonal inflection, and warm, respectful Nigerian cadence',
     ttsVoice: 'Kore',
-    speechNote: 'Multilingual neural speech synthesis and recognition for Yoruba.',
+    speechNote: 'Realistic Southwestern Nigerian Yoruba vocal persona and tonal melody.',
   },
 };
 
@@ -1111,11 +1116,11 @@ export function buildMultilingualGroundedResponse(params: {
 
       if (pu.uploadStatus !== 'UPLOADED') {
         const notUploadedMsg: Record<SupportedVoiceLanguage, string> = {
-          en: `For Polling Unit ${pu.code} (${pu.name}) in ${pu.wardName} Ward, ${pu.lgaName} LGA, ${pu.stateName} State: The Form EC8A result sheet has not yet been uploaded to NERAMP (${pu.registeredVoters} registered voters). Missing uploads are never counted as zero votes. Please check back as ingestion continues.`,
-          pcm: `For Polling Unit ${pu.code} (${pu.name}) wey dey ${pu.wardName} Ward, ${pu.lgaName} Local Government, ${pu.stateName} State: Dem never upload the Form EC8A result sheet reach NERAMP (${pu.registeredVoters} registered voters). Result wey never upload no mean zero vote o.`,
-          ha: `A Rumfar Zabe mai lamba ${pu.code} (${pu.name}) a Mazabar ${pu.wardName}, Karamar Hukumar ${pu.lgaName}, Jihar ${pu.stateName}: Har yanzu ba a dora takardar sakamako ta Form EC8A ba (masu rajista ${pu.registeredVoters}). Rashin dora sakamako ba yana nufin kuri'a sifili ba ne.`,
-          ig: `Maka Polling Unit ${pu.code} (${pu.name}) dị na Ward ${pu.wardName}, ${pu.lgaName} LGA, ${pu.stateName} Steeti: Ebulitebeghị akwụkwọ mpụta Form EC8A na NERAMP (ndị debanyere aha bụ ${pu.registeredVoters}). Mpụta a na-ebulitebeghị abụghị vootu efu.`,
-          yo: `Fún Ibùdó Ìdìbò ${pu.code} (${pu.name}) ní Wọ́ọ̀dù ${pu.wardName}, Ìjọba Ìbílẹ̀ ${pu.lgaName}, Ìpínlẹ̀ ${pu.stateName}: Wọn kò tíì gbé ìwé èsì Form EC8A sórí NERAMP (olùdìbò ${pu.registeredVoters} ló forúkọsílẹ̀). Èsì tí kò tíì wọlé kì í ṣe ìbò òfo.`,
+          en: `Well done. Checking Polling Unit ${pu.code} (${pu.name}) right here in ${pu.wardName} Ward, ${pu.lgaName} Local Government, ${pu.stateName} State: The Form EC8A result sheet has not yet been uploaded to NERAMP (${pu.registeredVoters} registered voters). Please remember that missing uploads are never counted as zero votes. Kindly check back shortly as field ingestion continues.`,
+          pcm: `How far! Make we check Polling Unit ${pu.code} (${pu.name}) wey dey ${pu.wardName} Ward, ${pu.lgaName} Local Government, ${pu.stateName} State: Dem never upload the Form EC8A result sheet reach NERAMP o (${pu.registeredVoters} registered voters). Abeg note say result wey never upload no mean zero vote at all.`,
+          ha: `Barka da warhaka! Mun duba Rumfar Zabe mai lamba ${pu.code} (${pu.name}) a Mazabar ${pu.wardName}, Karamar Hukumar ${pu.lgaName}, Jihar ${pu.stateName}: Har yanzu ba a dora takardar sakamako ta Form EC8A ba (masu rajista ${pu.registeredVoters}). A sani cewa rashin dora sakamako ba yana nufin kuri'a sifili ba ne.`,
+          ig: `Nnọọ! Anyị eleleela Polling Unit ${pu.code} (${pu.name}) dị na Ward ${pu.wardName}, ${pu.lgaName} Local Government, ${pu.stateName} Steeti: Ebulitebeghị akwụkwọ mpụta Form EC8A na NERAMP ugbu a (ndị debanyere aha bụ ${pu.registeredVoters}). Biko mara na mpụta a na-ebulitebeghị abụghị vootu efu.`,
+          yo: `Ẹ kú ojú lọ́nà! A ti yẹ Ibùdó Ìdìbò ${pu.code} (${pu.name}) wò ní Wọ́ọ̀dù ${pu.wardName}, Ìjọba Ìbílẹ̀ ${pu.lgaName}, Ìpínlẹ̀ ${pu.stateName}: Wọn kò tíì gbé ìwé èsì Form EC8A sórí NERAMP (olùdìbò ${pu.registeredVoters} ló forúkọsílẹ̀). Ẹ jọ̀wọ́ ẹ kíyèsí pé èsì tí kò tíì wọlé kì í ṣe ìbò òfo rárá.`,
         };
         return {
           replyText: notUploadedMsg[language],
@@ -1127,61 +1132,61 @@ export function buildMultilingualGroundedResponse(params: {
       const isVerified = pu.verificationStatus === 'VERIFIED';
       const isFlagged = pu.verificationStatus === 'DISCREPANCY_FLAGGED';
       const statusResp: Record<SupportedVoiceLanguage, string> = {
-        en: `Polling Unit ${pu.code} (${pu.name}) in ${pu.wardName} Ward, ${pu.lgaName} LGA, ${pu.stateName} State has an uploaded Form EC8A sheet. Status: ${
+        en: `Well done. Right here at Polling Unit ${pu.code} (${pu.name}) in ${pu.wardName} Ward, ${pu.lgaName} Local Government, ${pu.stateName} State, the Form EC8A result sheet has been uploaded. Current verification status: ${
           isVerified
-            ? `Verified by human officer (${pu.verifiedBy}).`
+            ? `Verified by our human verification officer (${pu.verifiedBy}).`
             : isFlagged
-            ? 'Flagged for human discrepancy review (investigative lead, not proof of fraud).'
+            ? 'Flagged for human discrepancy review as an investigative lead, not proof of electoral fraud.'
             : 'Pending Human Verification in the Awaiting Verification queue.'
         } ${
           topPartiesStr
-            ? `${isVerified ? 'Verified party scores' : 'Preliminary AI-transcribed figures awaiting human verification'}: ${topPartiesStr}. Valid votes: ${pu.validVotes.toLocaleString()}, Rejected ballots: ${pu.rejectedBallots.toLocaleString()}, Accredited voters: ${pu.accreditedVoters.toLocaleString()}.`
+            ? `${isVerified ? 'Confirmed party scores' : 'Preliminary AI-transcribed figures awaiting human verification'}: ${topPartiesStr}. Valid votes: ${pu.validVotes.toLocaleString()}, Rejected ballots: ${pu.rejectedBallots.toLocaleString()}, Accredited voters: ${pu.accreditedVoters.toLocaleString()}.`
             : ''
-        } This is not an official INEC winner declaration.`,
-        pcm: `For Polling Unit ${pu.code} (${pu.name}) for ${pu.wardName} Ward, ${pu.lgaName} LGA, ${pu.stateName} State, dem don upload the Form EC8A result sheet. Status now na: ${
+        } Please take note that only INEC Returning Officers have the constitutional authority to declare official winners.`,
+        pcm: `Correct! For Polling Unit ${pu.code} (${pu.name}) inside ${pu.wardName} Ward, ${pu.lgaName} Local Government, ${pu.stateName} State, dem don upload the Form EC8A result sheet. How the matter stand now be say: ${
           isVerified
-            ? 'Human verifier don check and confirm am.'
+            ? 'Our human verifier don check and confirm am well-well.'
             : isFlagged
-            ? 'Dem flag discrepancy for human investigation (no be proof of rigging o).'
-            : 'Pending Human Verification — e dey Awaiting Verification queue make human verifier check am.'
+            ? 'Dem flag discrepancy make human officers investigate am (note say dis one no be proof of rigging o).'
+            : 'E dey Pending Human Verification inside Awaiting Verification queue make human verifier check am.'
         } ${
           topPartiesStr
-            ? `${isVerified ? 'Verified party votes' : 'Preliminary AI OCR figures wey still dey wait human verification'}: ${topPartiesStr}. Valid votes na ${pu.validVotes.toLocaleString()}, Rejected ballots na ${pu.rejectedBallots.toLocaleString()}.`
+            ? `${isVerified ? 'Confirmed party votes' : 'Preliminary AI OCR figures wey still dey wait human verification'}: ${topPartiesStr}. Valid votes na ${pu.validVotes.toLocaleString()}, Rejected ballots na ${pu.rejectedBallots.toLocaleString()}.`
             : ''
-        } Remember say only INEC fit declare official winner.`,
-        ha: `An dora takardar Form EC8A ta Rumfar Zabe ${pu.code} (${pu.name}) a Mazabar ${pu.wardName}, Karamar Hukumar ${pu.lgaName}, Jihar ${pu.stateName}. Matsayin tantancewa: ${
+        } Abeg remember say na only INEC fit declare official winner o.`,
+        ha: `Madalla! An dora takardar Form EC8A ta Rumfar Zabe ${pu.code} (${pu.name}) a Mazabar ${pu.wardName}, Karamar Hukumar ${pu.lgaName}, Jihar ${pu.stateName}. Matsayin tantancewa a yanzu: ${
           isVerified
-            ? 'An tantance shi daga jami\'in NERAMP.'
+            ? 'Jami\'in tantancewa na NERAMP ya duba kuma ya tabbatar da shi.'
             : isFlagged
-            ? 'An ga banbancin lissafi don bincike (ba hujjar magudi ba ne).'
+            ? 'An ga banbancin lissafi don bincike (wannan alama ce ta bincike, ba hujjar magudi ba ne).'
             : 'Yana jiran tantancewar dan-Adam (Pending Human Verification) a shafin Awaiting Verification.'
         } ${
           topPartiesStr
             ? `Kuri'un jam'iyyu (${isVerified ? 'wadanda aka tantance' : 'na farko daga na\'urar OCR kafin tantancewar dan-Adam'}): ${topPartiesStr}. Ingantattun kuri'u: ${pu.validVotes.toLocaleString()}, kuri'u da aka soke: ${pu.rejectedBallots.toLocaleString()}.`
             : ''
-        } Wannan ba sanarwar lashe zabe ta hukumar INEC ba ce.`,
-        ig: `Ebulitela akwụkwọ Form EC8A maka Polling Unit ${pu.code} (${pu.name}) na Ward ${pu.wardName}, ${pu.lgaName} LGA, ${pu.stateName} Steeti. Ọnọdụ nyocha: ${
+        } A lura cewa hukumar INEC kadai ke da ikon bayyana wanda ya lashe zabe a hukumance.`,
+        ig: `Daalụ! Ebulitela akwụkwọ Form EC8A maka Polling Unit ${pu.code} (${pu.name}) na Ward ${pu.wardName}, ${pu.lgaName} Local Government, ${pu.stateName} Steeti. Ọnọdụ nyocha ya ugbu a: ${
           isVerified
-            ? 'Onye ọrụ nyocha enyochala ma kwado ya.'
+            ? 'Onye ọrụ nyocha NERAMP enyochala ma kwado ya nke ọma.'
             : isFlagged
-            ? 'Achọpụtara ndịiche maka nyocha (ọ bụghị ihe akaebe nke mpụ).'
-            : 'Ọ na-eche nyocha mmadụ (Pending Human Verification) na Awaiting Verification.'
+            ? 'Achọpụtara ndịiche maka nyocha (nke a bụ maka nyocha, ọ bụghị ihe akaebe nke mpụ ntụli aka).'
+            : 'Ọ na-eche nyocha mmadụ (Pending Human Verification) na peeji Awaiting Verification.'
         } ${
           topPartiesStr
             ? `Vootu ndị otu (${isVerified ? 'enyochara' : 'nke AI OCR wepụtara na-eche nyocha mmadụ'}): ${topPartiesStr}. Vootu ziri ezi: ${pu.validVotes.toLocaleString()}, vootu ajụrụ: ${pu.rejectedBallots.toLocaleString()}.`
             : ''
-        } Nke a abụghị mkpọsa onye mmeri sitere n'aka INEC.`,
-        yo: `Wọ́n ti gbé ìwé èsì Form EC8A sórí NERAMP fún Ibùdó Ìdìbò ${pu.code} (${pu.name}) ní Wọ́ọ̀dù ${pu.wardName}, Ìjọba Ìbílẹ̀ ${pu.lgaName}, Ìpínlẹ̀ ${pu.stateName}. Ipò ìfọwọ́sí: ${
+        } Biko mara na ọ bụ naanị INEC nwere ikike ịkpọsa onye mmeri n'ụzọ iwu.`,
+        yo: `Ẹ kú iṣẹ́! Wọ́n ti gbé ìwé èsì Form EC8A sórí NERAMP fún Ibùdó Ìdìbò ${pu.code} (${pu.name}) ní Wọ́ọ̀dù ${pu.wardName}, Ìjọba Ìbílẹ̀ ${pu.lgaName}, Ìpínlẹ̀ ${pu.stateName}. Ipò ìfọwọ́sí rẹ̀ báyìí: ${
           isVerified
-            ? 'Òṣìṣẹ́ NERAMP ti yẹ̀ ẹ́ wò, ó sì ti fọwọ́ sí i.'
+            ? 'Òṣìṣẹ́ NERAMP ti yẹ̀ ẹ́ wò dáadáa, ó sì ti fọwọ́ sí i.'
             : isFlagged
-            ? 'A kíyèsí ìyàtọ̀ nínú ìṣirò fún ìwádìí (kì í ṣe ẹ̀rí èrú ìdìbò).'
+            ? 'A kíyèsí ìyàtọ̀ nínú ìṣirò fún ìwádìí (èyí kì í ṣe ẹ̀rí èrú ìdìbò o).'
             : 'Ó ń retí ìfọwọ́sí ènìyàn (Pending Human Verification) ní ojú-ewé Awaiting Verification.'
         } ${
           topPartiesStr
             ? `Ìbò àwọn ẹgbẹ́ òṣèlú (${isVerified ? 'tí a ti fọwọ́ sí' : 'àkọ́kọ́ láti ọwọ́ AI OCR tí ó ń retí ìfọwọ́sí ènìyàn'}): ${topPartiesStr}. Ìbò tó péye: ${pu.validVotes.toLocaleString()}, ìbò tí a kọ̀: ${pu.rejectedBallots.toLocaleString()}.`
             : ''
-        } Èyí kì í ṣe ìkéde olùborí láti ọwọ́ INEC.`,
+        } Ẹ jọ̀wọ́ ẹ rántí pé àjọ INEC nìkan ló ní àṣẹ láti kéde ẹni tó borí.`,
       };
       return {
         replyText: statusResp[language],
@@ -1198,11 +1203,11 @@ export function buildMultilingualGroundedResponse(params: {
         .join(', ');
       const areaName = puLookupData.wardName || puLookupData.lgaName || puLookupData.stateName;
       const askPu: Record<SupportedVoiceLanguage, string> = {
-        en: `I found ${puLookupData.totalPollingUnitsInArea} polling units in ${areaName} (${puLookupData.uploadedCountInArea} uploaded so far), such as ${sampleStr}. Which specific polling unit name or code is yours?`,
-        pcm: `I see ${puLookupData.totalPollingUnitsInArea} polling units for ${areaName} (${puLookupData.uploadedCountInArea} don upload), like ${sampleStr}. Which exact polling unit name or code be your own?`,
-        ha: `Na ga rumfunan zabe ${puLookupData.totalPollingUnitsInArea} a ${areaName} (an dora ${puLookupData.uploadedCountInArea}), kamar su ${sampleStr}. Wace rumfar zabe ko lamba ce taka?`,
-        ig: `Ahụrụ m polling unit ${puLookupData.totalPollingUnitsInArea} na ${areaName} (ebulitela ${puLookupData.uploadedCountInArea}), dịka ${sampleStr}. Kedu aha ma ọ bụ koodu polling unit nke gị?`,
-        yo: `Mo rí ibùdó ìdìbò ${puLookupData.totalPollingUnitsInArea} ní ${areaName} (wọ́n ti gbé ${puLookupData.uploadedCountInArea} sórí ètò), bíi ${sampleStr}. Orúkọ tàbíkóòdù ibùdó ìdìbò wo gan-an ni tìrẹ?`,
+        en: `Well done! I can see ${puLookupData.totalPollingUnitsInArea} polling units in ${areaName} (${puLookupData.uploadedCountInArea} uploaded so far), including ${sampleStr}. Which exact polling unit name or code is yours so I can read out the figures?`,
+        pcm: `How far! I see ${puLookupData.totalPollingUnitsInArea} polling units inside ${areaName} (${puLookupData.uploadedCountInArea} don upload), like ${sampleStr}. Abeg which exact polling unit name or code be your own make I check am for you?`,
+        ha: `Madalla! Na ga rumfunan zabe ${puLookupData.totalPollingUnitsInArea} a ${areaName} (an dora ${puLookupData.uploadedCountInArea} zuwa yanzu), kamar su ${sampleStr}. Wace rumfar zabe ko lamba ce taka don in karanta maka sakamakon?`,
+        ig: `Daalụ! Ahụrụ m polling unit ${puLookupData.totalPollingUnitsInArea} na ${areaName} (ebulitela ${puLookupData.uploadedCountInArea}), dịka ${sampleStr}. Biko kedu aha ma ọ bụ koodu polling unit nke gị ka m gụpụtara gị ya?`,
+        yo: `Ẹ kú ojú lọ́nà! Mo rí ibùdó ìdìbò ${puLookupData.totalPollingUnitsInArea} ní ${areaName} (wọ́n ti gbé ${puLookupData.uploadedCountInArea} sórí ètò), bíi ${sampleStr}. Orúkọ tàbí kóòdù ibùdó ìdìbò wo gan-an ni tìrẹ kí n lè ka èsì náà fún ọ?`,
       };
       return {
         replyText: askPu[language],
@@ -1212,11 +1217,11 @@ export function buildMultilingualGroundedResponse(params: {
     }
 
     const askLocation: Record<SupportedVoiceLanguage, string> = {
-      en: 'I can help you check your polling unit right away. Which State, Local Government Area, and Ward did you vote in, or what is your Polling Unit name or code?',
-      pcm: 'I fit help you check am sharp-sharp. Which State, Local Government, and Ward you vote for, abi wetin be your Polling Unit name or code?',
-      ha: 'Zan iya taimaka maka duba rumfar zabenka. A wace Jiha, Karamar Hukuma, da Mazaba kake zabe, ko menene sunan ko lambar rumfar zabenka?',
-      ig: 'Enwere m ike inyere gị aka ịlele polling unit gị. Kedu Steeti, Local Government, na Ward ebe ị tụrụ vootu, ma ọ bụ kedu aha na koodu polling unit gị?',
-      yo: 'Mo lè bá ọ yẹ ibùdó ìdìbò rẹ wò. Ìpínlẹ̀, Ìjọba Ìbílẹ̀, àti Wọ́ọ̀dù wo ni o ti dìbò, tàbí kí ni orúkọ àti kóòdù ibùdó ìdìbò rẹ?',
+      en: 'No problem at all! I can check your polling unit right away. Which State, Local Government Area, and Ward did you vote in, or what is your Polling Unit name or code?',
+      pcm: 'No wahala at all! I fit help you check your polling unit sharp-sharp. Which State, Local Government, and Ward you vote for, abi wetin be your Polling Unit name or code?',
+      ha: 'Barka da warhaka! Zan iya taimaka maka duba rumfar zabenka nan take. A wace Jiha, Karamar Hukuma, da Mazaba ka yi zabe, ko menene sunan ko lambar rumfar zabenka?',
+      ig: 'Nnọọ! Enwere m ike inyere gị aka ịlele polling unit gị ozugbo. Kedu Steeti, Local Government, na Ward ebe ị tụrụ vootu, ma ọ bụ kedu aha na koodu polling unit gị?',
+      yo: 'Kò sí ìṣòro kankan! Mo lè bá ọ yẹ ibùdó ìdìbò rẹ wò lẹ́sẹ̀kẹsẹ̀. Ìpínlẹ̀, Ìjọba Ìbílẹ̀, àti Wọ́ọ̀dù wo ni o ti dìbò, tàbí kí ni orúkọ àti kóòdù ibùdó ìdìbò rẹ?',
     };
     return {
       replyText: askLocation[language],
@@ -1236,11 +1241,11 @@ export function buildMultilingualGroundedResponse(params: {
     const aLead = a.leadingParty ? `${a.leadingParty.partyCode} (${a.leadingParty.votes.toLocaleString()} votes)` : 'No uploaded votes yet';
     const bLead = b.leadingParty ? `${b.leadingParty.partyCode} (${b.leadingParty.votes.toLocaleString()} votes)` : 'No uploaded votes yet';
     const compMsg: Record<SupportedVoiceLanguage, string> = {
-      en: `Comparison between ${a.scopeLabel} and ${b.scopeLabel}: In ${a.scopeLabel}, ${a.sourceAvailability.uploadedResultSheets} of ${a.sourceAvailability.expectedPollingUnits} PUs are uploaded (${a.verificationBreakdown.verifiedCount} verified, ${a.verificationBreakdown.awaitingHumanVerificationCount} pending human verification), with leading tally: ${aLead}. In ${b.scopeLabel}, ${b.sourceAvailability.uploadedResultSheets} of ${b.sourceAvailability.expectedPollingUnits} PUs are uploaded (${b.verificationBreakdown.verifiedCount} verified, ${b.verificationBreakdown.awaitingHumanVerificationCount} pending human verification), with leading tally: ${bLead}. These are NERAMP monitoring tallies, not official INEC declarations.`,
-      pcm: `If we compare ${a.scopeLabel} and ${b.scopeLabel}: For ${a.scopeLabel}, ${a.sourceAvailability.uploadedResultSheets} out of ${a.sourceAvailability.expectedPollingUnits} polling units don upload (${a.verificationBreakdown.verifiedCount} verified, ${a.verificationBreakdown.awaitingHumanVerificationCount} dey wait human verification), and ${aLead} dey front. For ${b.scopeLabel}, ${b.sourceAvailability.uploadedResultSheets} out of ${b.sourceAvailability.expectedPollingUnits} polling units don upload, and ${bLead} dey front. Remember say na only INEC fit declare official winner.`,
-      ha: `Kwatancen ${a.scopeLabel} da ${b.scopeLabel}: A ${a.scopeLabel}, an dora rumfuna ${a.sourceAvailability.uploadedResultSheets} cikin ${a.sourceAvailability.expectedPollingUnits}, kuma wanda ke gaba shi ne ${aLead}. A ${b.scopeLabel} kuwa, an dora ${b.sourceAvailability.uploadedResultSheets} cikin ${b.sourceAvailability.expectedPollingUnits}, kuma wanda ke gaba shi ne ${bLead}. Wannan ba sanarwar hukumar INEC ba ce.`,
-      ig: `Ntụnyere n'etiti ${a.scopeLabel} na ${b.scopeLabel}: Na ${a.scopeLabel}, ebulitela polling unit ${a.sourceAvailability.uploadedResultSheets} n'ime ${a.sourceAvailability.expectedPollingUnits}, onye na-edu bụ ${aLead}. Na ${b.scopeLabel}, ebulitela ${b.sourceAvailability.uploadedResultSheets} n'ime ${b.sourceAvailability.expectedPollingUnits}, onye na-edu bụ ${bLead}. Nke a abụghị mkpọsa onye mmeri nke INEC.`,
-      yo: `Ìfiwéra láàárín ${a.scopeLabel} àti ${b.scopeLabel}: Ní ${a.scopeLabel}, ibùdó ìdìbò ${a.sourceAvailability.uploadedResultSheets} nínú ${a.sourceAvailability.expectedPollingUnits} ló ti wọlé, ẹni tó sì ń darí ni ${aLead}. Ní ${b.scopeLabel}, ${b.sourceAvailability.uploadedResultSheets} nínú ${b.sourceAvailability.expectedPollingUnits} ló ti wọlé, ẹni tó sì ń darí ni ${bLead}. Èyí kì í ṣe ìkéde olùborí láti ọwọ́ INEC.`,
+      en: `Here is the side-by-side comparison between ${a.scopeLabel} and ${b.scopeLabel}: In ${a.scopeLabel}, ${a.sourceAvailability.uploadedResultSheets} of ${a.sourceAvailability.expectedPollingUnits} polling units are uploaded (${a.verificationBreakdown.verifiedCount} verified, ${a.verificationBreakdown.awaitingHumanVerificationCount} pending human verification), with leading tally: ${aLead}. Over in ${b.scopeLabel}, ${b.sourceAvailability.uploadedResultSheets} of ${b.sourceAvailability.expectedPollingUnits} polling units are uploaded (${b.verificationBreakdown.verifiedCount} verified, ${b.verificationBreakdown.awaitingHumanVerificationCount} pending human verification), with leading tally: ${bLead}. Please note these are NERAMP monitoring tallies, not official INEC declarations.`,
+      pcm: `Make we compare ${a.scopeLabel} and ${b.scopeLabel} side-by-side: Inside ${a.scopeLabel}, ${a.sourceAvailability.uploadedResultSheets} out of ${a.sourceAvailability.expectedPollingUnits} polling units don upload (${a.verificationBreakdown.verifiedCount} verified, ${a.verificationBreakdown.awaitingHumanVerificationCount} dey wait human verification), and ${aLead} dey front. Over for ${b.scopeLabel}, ${b.sourceAvailability.uploadedResultSheets} out of ${b.sourceAvailability.expectedPollingUnits} polling units don upload, and ${bLead} dey front. Abeg remember say na only INEC get power to declare official winner o.`,
+      ha: `Ga kwatancen ${a.scopeLabel} da ${b.scopeLabel}: A ${a.scopeLabel}, an dora rumfuna ${a.sourceAvailability.uploadedResultSheets} cikin ${a.sourceAvailability.expectedPollingUnits}, kuma wanda ke kan gaba shi ne ${aLead}. A ${b.scopeLabel} kuwa, an dora ${b.sourceAvailability.uploadedResultSheets} cikin ${b.sourceAvailability.expectedPollingUnits}, kuma wanda ke kan gaba shi ne ${bLead}. A sani cewa wannan ba sanarwar hukumar INEC ba ce.`,
+      ig: `Lee ntụnyere n'etiti ${a.scopeLabel} na ${b.scopeLabel}: Na ${a.scopeLabel}, ebulitela polling unit ${a.sourceAvailability.uploadedResultSheets} n'ime ${a.sourceAvailability.expectedPollingUnits}, onye na-edu bụ ${aLead}. Na ${b.scopeLabel}, ebulitela ${b.sourceAvailability.uploadedResultSheets} n'ime ${b.sourceAvailability.expectedPollingUnits}, onye na-edu bụ ${bLead}. Biko mara na nke a abụghị mkpọsa onye mmeri nke INEC.`,
+      yo: `Èyí ni ìfiwéra láàárín ${a.scopeLabel} àti ${b.scopeLabel}: Ní ${a.scopeLabel}, ibùdó ìdìbò ${a.sourceAvailability.uploadedResultSheets} nínú ${a.sourceAvailability.expectedPollingUnits} ló ti wọlé, ẹni tó sì ń darí ni ${aLead}. Ní ${b.scopeLabel}, ${b.sourceAvailability.uploadedResultSheets} nínú ${b.sourceAvailability.expectedPollingUnits} ló ti wọlé, ẹni tó sì ń darí ni ${bLead}. Ẹ jọ̀wọ́ èyí kì í ṣe ìkéde olùborí láti ọwọ́ INEC.`,
     };
     return {
       replyText: compMsg[language],
@@ -1260,11 +1265,11 @@ export function buildMultilingualGroundedResponse(params: {
     const ver = summaryData.verificationBreakdown;
     const scope = summaryData.scopeLabel;
     const upMsg: Record<SupportedVoiceLanguage, string> = {
-      en: `In ${scope}, ${up.uploadedResultSheets.toLocaleString()} out of ${up.expectedPollingUnits.toLocaleString()} expected Form EC8A polling-unit result sheets have been uploaded (${up.uploadCompletionPercentage}% result-sheet upload availability — note that upload progress is not the percentage of votes counted). Of the uploaded sheets: ${ver.verifiedCount.toLocaleString()} are Verified by human officers, ${ver.awaitingHumanVerificationCount.toLocaleString()} are marked Pending Human Verification in the Awaiting Verification page, and ${ver.discrepancyFlaggedCount.toLocaleString()} have human-flagged discrepancies serving as investigative leads.`,
-      pcm: `For ${scope}, dem don upload ${up.uploadedResultSheets.toLocaleString()} Form EC8A result sheets out of ${up.expectedPollingUnits.toLocaleString()} expected polling units (${up.uploadCompletionPercentage}% upload progress — note say upload percentage no mean total votes wey dem don count o). Inside the ones wey don upload: ${ver.verifiedCount.toLocaleString()} don get human verification, ${ver.awaitingHumanVerificationCount.toLocaleString()} dey marked as Pending Human Verification for Awaiting Verification page, and ${ver.discrepancyFlaggedCount.toLocaleString()} get flagged discrepancies for investigation.`,
-      ha: `A ${scope}, an dora takardun sakamako na Form EC8A guda ${up.uploadedResultSheets.toLocaleString()} daga cikin rumfunan zabe ${up.expectedPollingUnits.toLocaleString()} da ake saurare (kashi ${up.uploadCompletionPercentage}% na takardun da aka dora). Daga cikin wadanda aka dora: an tantance ${ver.verifiedCount.toLocaleString()}, guda ${ver.awaitingHumanVerificationCount.toLocaleString()} suna jiran tantancewar dan-Adam (Pending Human Verification) a shafin Awaiting Verification, kuma ${ver.discrepancyFlaggedCount.toLocaleString()} suna da alamar bincike.`,
-      ig: `Na ${scope}, ebulitela akwụkwọ mpụta Form EC8A dị ${up.uploadedResultSheets.toLocaleString()} n'ime polling unit ${up.expectedPollingUnits.toLocaleString()} a tụrụ anya ya (${up.uploadCompletionPercentage}% ebulitere — cheta na pasentị ebulitere abụghị pasentị vootu agụrụ). N'ime ndị ebulitere: enyochala ${ver.verifiedCount.toLocaleString()} site n'aka ndị ọrụ, ${ver.awaitingHumanVerificationCount.toLocaleString()} na-eche nyocha mmadụ (Pending Human Verification) na peeji Awaiting Verification, ebe ${ver.discrepancyFlaggedCount.toLocaleString()} nwere akara nyocha.`,
-      yo: `Ní ${scope}, ìwé èsì Form EC8A ${up.uploadedResultSheets.toLocaleString()} nínú ibùdó ìdìbò ${up.expectedPollingUnits.toLocaleString()} tí a ń retí ni wọ́n ti gbé sórí NERAMP (ìdá ${up.uploadCompletionPercentage}% ìwé èsì tó ti wọlé — ẹ kíyèsí pé ìwọ̀n ìwé tó wọlé kì í ṣe ìwọ̀n ìbò tí a ti kà). Nínú àwọn tó ti wọlé: ${ver.verifiedCount.toLocaleString()} ti gba ìfọwọ́sí ènìyàn, ${ver.awaitingHumanVerificationCount.toLocaleString()} wà ní ipò Pending Human Verification ní ojú-ewé Awaiting Verification, àti ${ver.discrepancyFlaggedCount.toLocaleString()} tí a fi àmì sí fún ìwádìí.`,
+      en: `Right now in ${scope}, ${up.uploadedResultSheets.toLocaleString()} out of ${up.expectedPollingUnits.toLocaleString()} expected Form EC8A polling-unit result sheets have been uploaded (${up.uploadCompletionPercentage}% result-sheet upload availability — please note that upload progress is not the percentage of votes counted). Out of the uploaded sheets: ${ver.verifiedCount.toLocaleString()} are Verified by human officers, ${ver.awaitingHumanVerificationCount.toLocaleString()} are marked Pending Human Verification in the Awaiting Verification queue, and ${ver.discrepancyFlaggedCount.toLocaleString()} have human-flagged discrepancies serving as investigative leads.`,
+      pcm: `How far! Right now for ${scope}, dem don upload ${up.uploadedResultSheets.toLocaleString()} Form EC8A result sheets out of ${up.expectedPollingUnits.toLocaleString()} expected polling units (${up.uploadCompletionPercentage}% upload progress — abeg note say upload percentage no mean total votes wey dem don count o). Inside the ones wey don enter: ${ver.verifiedCount.toLocaleString()} don get human verification, ${ver.awaitingHumanVerificationCount.toLocaleString()} dey marked as Pending Human Verification for Awaiting Verification page, and ${ver.discrepancyFlaggedCount.toLocaleString()} get flagged discrepancies for human investigation.`,
+      ha: `Barka da warhaka! A ${scope}, an dora takardun sakamako na Form EC8A guda ${up.uploadedResultSheets.toLocaleString()} daga cikin rumfunan zabe ${up.expectedPollingUnits.toLocaleString()} da ake saurare (kashi ${up.uploadCompletionPercentage}% na takardun da aka dora). Daga cikin wadanda aka dora: an tantance ${ver.verifiedCount.toLocaleString()}, guda ${ver.awaitingHumanVerificationCount.toLocaleString()} suna jiran tantancewar dan-Adam (Pending Human Verification) a shafin Awaiting Verification, kuma ${ver.discrepancyFlaggedCount.toLocaleString()} suna da alamar bincike.`,
+      ig: `Nnọọ! Na ${scope}, ebulitela akwụkwọ mpụta Form EC8A dị ${up.uploadedResultSheets.toLocaleString()} n'ime polling unit ${up.expectedPollingUnits.toLocaleString()} a tụrụ anya ya (${up.uploadCompletionPercentage}% ebulitere — biko cheta na pasentị ebulitere abụghị pasentị vootu agụrụ). N'ime ndị ebulitere: enyochala ${ver.verifiedCount.toLocaleString()} site n'aka ndị ọrụ, ${ver.awaitingHumanVerificationCount.toLocaleString()} na-eche nyocha mmadụ (Pending Human Verification) na peeji Awaiting Verification, ebe ${ver.discrepancyFlaggedCount.toLocaleString()} nwere akara nyocha.`,
+      yo: `Ẹ kú ojú lọ́nà! Ní ${scope}, ìwé èsì Form EC8A ${up.uploadedResultSheets.toLocaleString()} nínú ibùdó ìdìbò ${up.expectedPollingUnits.toLocaleString()} tí a ń retí ni wọ́n ti gbé sórí NERAMP (ìdá ${up.uploadCompletionPercentage}% ìwé èsì tó ti wọlé — ẹ jọ̀wọ́ ẹ kíyèsí pé ìwọ̀n ìwé tó wọlé kì í ṣe ìwọ̀n ìbò tí a ti kà). Nínú àwọn tó ti wọlé: ${ver.verifiedCount.toLocaleString()} ti gba ìfọwọ́sí ènìyàn, ${ver.awaitingHumanVerificationCount.toLocaleString()} wà ní ipò Pending Human Verification ní ojú-ewé Awaiting Verification, àti ${ver.discrepancyFlaggedCount.toLocaleString()} tí a fi àmì sí fún ìwádìí.`,
     };
     return {
       replyText: upMsg[language],
@@ -1281,11 +1286,11 @@ export function buildMultilingualGroundedResponse(params: {
 
   if (standings.length === 0) {
     const emptyMsg: Record<SupportedVoiceLanguage, string> = {
-      en: `Currently in ${scope}, ${up.uploadedResultSheets.toLocaleString()} of ${up.expectedPollingUnits.toLocaleString()} expected polling-unit result sheets have been transcribed on NERAMP (${RegisteredVoterNote(summaryData.voterAndBallotAnalytics.registeredVoters)}). No party vote tallies are available yet for this filter—missing or un-uploaded polling units are never treated as zero votes. You can pull live INEC results from the Ingestion page or ask about another state or LGA.`,
-      pcm: `Right now for ${scope}, ${up.uploadedResultSheets.toLocaleString()} out of ${up.expectedPollingUnits.toLocaleString()} expected polling-unit result sheets don enter NERAMP (${summaryData.voterAndBallotAnalytics.registeredVoters.toLocaleString()} registered voters). Party vote count never show for this place yet, and result wey never upload no mean zero vote o.`,
-      ha: `A halin yanzu a ${scope}, takardun sakamako ${up.uploadedResultSheets.toLocaleString()} cikin ${up.expectedPollingUnits.toLocaleString()} aka dora a NERAMP (masu rajista ${summaryData.voterAndBallotAnalytics.registeredVoters.toLocaleString()}). Babu kididdigar kuri'un jam'iyyu tukuna a wannan matakin—rashin shigowar sakamako ba yana nufin kuri'a sifili ba ne.`,
-      ig: `Ugbu a na ${scope}, ebulitela akwụkwọ mpụta ${up.uploadedResultSheets.toLocaleString()} n'ime ${up.expectedPollingUnits.toLocaleString()} na NERAMP (ndị debanyere aha bụ ${summaryData.voterAndBallotAnalytics.registeredVoters.toLocaleString()}). Enwebeghị ọgụgụ vootu ndị otu maka ebe a ugbu a—mpụta na-adịghị abụghị vootu efu.`,
-      yo: `Lọ́wọ́lọ́wọ́ ní ${scope}, ìwé èsì ${up.uploadedResultSheets.toLocaleString()} nínú ${up.expectedPollingUnits.toLocaleString()} ló ti wà lórí NERAMP (olùdìbò ${summaryData.voterAndBallotAnalytics.registeredVoters.toLocaleString()} ló forúkọsílẹ̀). Kò tíì sí àkójọpọ̀ ìbò ẹgbẹ́ òṣèlú fún àgbègbè yìí—èsì tí kò tíì wọlé kì í ṣe ìbò òfo.`,
+      en: `Well done! Currently in ${scope}, ${up.uploadedResultSheets.toLocaleString()} of ${up.expectedPollingUnits.toLocaleString()} expected polling-unit result sheets have been transcribed on NERAMP (${RegisteredVoterNote(summaryData.voterAndBallotAnalytics.registeredVoters)}). No party vote tallies are available yet for this area—please remember that missing or un-uploaded polling units are never treated as zero votes. You can pull live INEC results from the Ingestion page or ask me about another state or Local Government.`,
+      pcm: `How far! Right now for ${scope}, ${up.uploadedResultSheets.toLocaleString()} out of ${up.expectedPollingUnits.toLocaleString()} expected polling-unit result sheets don enter NERAMP (${summaryData.voterAndBallotAnalytics.registeredVoters.toLocaleString()} registered voters). Party vote count never show for this place yet, and abeg remember say result wey never upload no mean zero vote at all o.`,
+      ha: `Barka da warhaka! A halin yanzu a ${scope}, takardun sakamako ${up.uploadedResultSheets.toLocaleString()} cikin ${up.expectedPollingUnits.toLocaleString()} aka dora a NERAMP (masu rajista ${summaryData.voterAndBallotAnalytics.registeredVoters.toLocaleString()}). Babu kididdigar kuri'un jam'iyyu tukuna a wannan matakin—a sani cewa rashin shigowar sakamako ba yana nufin kuri'a sifili ba ne.`,
+      ig: `Nnọọ! Ugbu a na ${scope}, ebulitela akwụkwọ mpụta ${up.uploadedResultSheets.toLocaleString()} n'ime ${up.expectedPollingUnits.toLocaleString()} na NERAMP (ndị debanyere aha bụ ${summaryData.voterAndBallotAnalytics.registeredVoters.toLocaleString()}). Enwebeghị ọgụgụ vootu ndị otu maka ebe a ugbu a—biko cheta na mpụta na-adịghị abụghị vootu efu.`,
+      yo: `Ẹ kú ojú lọ́nà! Lọ́wọ́lọ́wọ́ ní ${scope}, ìwé èsì ${up.uploadedResultSheets.toLocaleString()} nínú ${up.expectedPollingUnits.toLocaleString()} ló ti wà lórí NERAMP (olùdìbò ${summaryData.voterAndBallotAnalytics.registeredVoters.toLocaleString()} ló forúkọsílẹ̀). Kò tíì sí àkójọpọ̀ ìbò ẹgbẹ́ òṣèlú fún àgbègbè yìí—ẹ rántí pé èsì tí kò tíì wọlé kì í ṣe ìbò òfo rárá.`,
     };
     return {
       replyText: emptyMsg[language],
@@ -1317,39 +1322,39 @@ export function buildMultilingualGroundedResponse(params: {
     session.partiesDiscussed = [targetPartyCode, leader.partyCode];
 
     const partyMsg: Record<SupportedVoiceLanguage, string> = {
-      en: `In ${scope}, based on ${
+      en: `Well done. Right here in ${scope}, based on ${
         isVerifiedBasis
           ? `${ver.verifiedCount.toLocaleString()} human-verified polling units`
           : `${up.uploadedResultSheets.toLocaleString()} uploaded polling units currently Pending Human Verification`
-      } (out of ${up.expectedPollingUnits.toLocaleString()} expected PUs), ${partyEntry.partyName} (${partyEntry.partyCode}) has ${partyEntry.votes.toLocaleString()} votes (${partyEntry.percentage}% of valid votes). ${
+      } (out of ${up.expectedPollingUnits.toLocaleString()} expected polling units), ${partyEntry.partyName} (${partyEntry.partyCode}) has recorded ${partyEntry.votes.toLocaleString()} votes (${partyEntry.percentage}% of valid votes). ${
         leader.partyCode === partyEntry.partyCode
-          ? `${partyEntry.partyCode} is currently leading in these available sheets${second ? ` ahead of ${second.partyCode} (${second.votes.toLocaleString()} votes) by ${margin.toLocaleString()} votes` : ''}.`
+          ? `${partyEntry.partyCode} is currently leading in these available sheets${second ? ` ahead of ${second.partyCode} (${second.votes.toLocaleString()} votes) by a margin of ${margin.toLocaleString()} votes` : ''}.`
           : `${leader.partyCode} currently leads in these available sheets with ${leader.votes.toLocaleString()} votes (${leader.percentage}%).`
-      } This is an independent NERAMP tally and not an official INEC declaration.`,
-      pcm: `For ${scope}, base on ${
+      } Please note this is an independent NERAMP monitoring tally and not an official INEC declaration.`,
+      pcm: `Correct! Inside ${scope}, base on ${
         isVerifiedBasis
           ? `${ver.verifiedCount.toLocaleString()} polling units wey human verifiers don confirm`
           : `${up.uploadedResultSheets.toLocaleString()} uploaded polling units wey still dey Pending Human Verification`
-      } (out of ${up.expectedPollingUnits.toLocaleString()} expected PUs), ${partyEntry.partyName} (${partyEntry.partyCode}) get ${partyEntry.votes.toLocaleString()} votes (${partyEntry.percentage}% of valid votes). ${
+      } (out of ${up.expectedPollingUnits.toLocaleString()} expected polling units), ${partyEntry.partyName} (${partyEntry.partyCode}) don get ${partyEntry.votes.toLocaleString()} votes (${partyEntry.percentage}% of valid votes). ${
         leader.partyCode === partyEntry.partyCode
           ? `${partyEntry.partyCode} na im dey lead for the sheets wey don enter${second ? ` pass ${second.partyCode} (${second.votes.toLocaleString()} votes) with ${margin.toLocaleString()} votes` : ''}.`
           : `${leader.partyCode} na im dey front for the sheets wey don enter with ${leader.votes.toLocaleString()} votes (${leader.percentage}%).`
-      } Dis na NERAMP monitoring figure, no be official INEC declaration o.`,
-      ha: `A ${scope}, bisa sakamakon rumfunan zabe ${
+      } Abeg take note say dis na NERAMP monitoring figure, no be official INEC declaration o.`,
+      ha: `Madalla! A ${scope}, bisa sakamakon rumfunan zabe ${
         isVerifiedBasis
           ? `${ver.verifiedCount.toLocaleString()} da aka tantance`
           : `${up.uploadedResultSheets.toLocaleString()} da aka dora wadanda ke jiran tantancewar dan-Adam (Pending Human Verification)`
-      } (daga cikin ${up.expectedPollingUnits.toLocaleString()} da ake saurare), jam'iyyar ${partyEntry.partyName} (${partyEntry.partyCode}) ta samu kuri'u ${partyEntry.votes.toLocaleString()} (kashi ${partyEntry.percentage}%). Jam'iyyar da ke gaba a wadannan takardu ita ce ${leader.partyCode} da kuri'u ${leader.votes.toLocaleString()}. Wannan ba sanarwar lashe zabe ta INEC ba ce.`,
-      ig: `Na ${scope}, dabere na polling unit ${
+      } (daga cikin ${up.expectedPollingUnits.toLocaleString()} da ake saurare), jam'iyyar ${partyEntry.partyName} (${partyEntry.partyCode}) ta samu kuri'u ${partyEntry.votes.toLocaleString()} (kashi ${partyEntry.percentage}%). Jam'iyyar da ke kan gaba a wadannan takardu ita ce ${leader.partyCode} da kuri'u ${leader.votes.toLocaleString()}. A sani cewa wannan ba sanarwar lashe zabe ta INEC ba ce.`,
+      ig: `Daalụ! Na ${scope}, dabere na polling unit ${
         isVerifiedBasis
           ? `${ver.verifiedCount.toLocaleString()} ndị ọrụ nyochara`
           : `${up.uploadedResultSheets.toLocaleString()} ebulitere nke na-eche nyocha mmadụ (Pending Human Verification)`
-      } (n'ime ${up.expectedPollingUnits.toLocaleString()} a tụrụ anya ya), otu ${partyEntry.partyName} (${partyEntry.partyCode}) nwere vootu ${partyEntry.votes.toLocaleString()} (${partyEntry.percentage}%). Otu na-edu na mpụta ndị a dị ugbu a bụ ${leader.partyCode} na vootu ${leader.votes.toLocaleString()}. Nke a abụghị mkpọsa onye mmeri nke INEC.`,
-      yo: `Ní ${scope}, níbàámu pẹ̀lú ibùdó ìdìbò ${
+      } (n'ime ${up.expectedPollingUnits.toLocaleString()} a tụrụ anya ya), otu ${partyEntry.partyName} (${partyEntry.partyCode}) nwere vootu ${partyEntry.votes.toLocaleString()} (${partyEntry.percentage}%). Otu na-edu na mpụta ndị a dị ugbu a bụ ${leader.partyCode} na vootu ${leader.votes.toLocaleString()}. Biko mara na nke a abụghị mkpọsa onye mmeri nke INEC.`,
+      yo: `Ẹ kú ojú lọ́nà! Ní ${scope}, níbàámu pẹ̀lú ibùdó ìdìbò ${
         isVerifiedBasis
           ? `${ver.verifiedCount.toLocaleString()} tí a ti fọwọ́ sí`
           : `${up.uploadedResultSheets.toLocaleString()} tí a gbé sórí ètò tí ó sì ń retí ìfọwọ́sí ènìyàn (Pending Human Verification)`
-      } (nínú ${up.expectedPollingUnits.toLocaleString()} tí a ń retí), ẹgbẹ́ ${partyEntry.partyName} (${partyEntry.partyCode}) ní ìbò ${partyEntry.votes.toLocaleString()} (ìdá ${partyEntry.percentage}%). Ẹgbẹ́ tó ń darí nínú àwọn èsì tó wà lọ́wọ́ ni ${leader.partyCode} pẹ̀lú ìbò ${leader.votes.toLocaleString()}. Èyí kì í ṣe ìkéde olùborí láti ọwọ́ INEC.`,
+      } (nínú ${up.expectedPollingUnits.toLocaleString()} tí a ń retí), ẹgbẹ́ ${partyEntry.partyName} (${partyEntry.partyCode}) ní ìbò ${partyEntry.votes.toLocaleString()} (ìdá ${partyEntry.percentage}%). Ẹgbẹ́ tó ń darí nínú àwọn èsì tó wà lọ́wọ́ ni ${leader.partyCode} pẹ̀lú ìbò ${leader.votes.toLocaleString()}. Ẹ jọ̀wọ́ èyí kì í ṣe ìkéde olùborí láti ọwọ́ INEC.`,
     };
 
     return {
@@ -1368,34 +1373,34 @@ export function buildMultilingualGroundedResponse(params: {
   session.partiesDiscussed = standings.slice(0, 2).map((p) => p.partyCode);
 
   const leadMsg: Record<SupportedVoiceLanguage, string> = {
-    en: `Based on the ${
+    en: `Well done! Based on the ${
       isVerifiedBasis
         ? `${ver.verifiedCount.toLocaleString()} human-verified Form EC8A results`
         : `${up.uploadedResultSheets.toLocaleString()} uploaded Form EC8A results currently marked Pending Human Verification`
-    } available on NERAMP for ${scope} (${up.uploadedResultSheets.toLocaleString()} of ${up.expectedPollingUnits.toLocaleString()} expected PUs uploaded, ${up.uploadCompletionPercentage}% upload availability), ${leader.partyName} (${leader.partyCode}) is currently leading with ${leader.votes.toLocaleString()} votes (${leader.percentage}%). ${
+    } available on NERAMP for ${scope} (${up.uploadedResultSheets.toLocaleString()} of ${up.expectedPollingUnits.toLocaleString()} expected polling units uploaded, ${up.uploadCompletionPercentage}% upload availability), ${leader.partyName} (${leader.partyCode}) is currently in front with ${leader.votes.toLocaleString()} votes (${leader.percentage}%). ${
       second
-        ? `${second.partyName} (${second.partyCode}) is in second place with ${second.votes.toLocaleString()} votes (${second.percentage}%), a difference of ${margin.toLocaleString()} votes.`
+        ? `${second.partyName} (${second.partyCode}) follows in second place with ${second.votes.toLocaleString()} votes (${second.percentage}%), a margin of ${margin.toLocaleString()} votes.`
         : ''
-    } Party breakdown: ${top3Str}. Valid votes: ${summaryData.voterAndBallotAnalytics.validVotes.toLocaleString()}, Rejected ballots: ${summaryData.voterAndBallotAnalytics.rejectedBallots.toLocaleString()}. Note: ${ver.awaitingHumanVerificationCount.toLocaleString()} uploaded sheets are in the Awaiting Verification queue, and this is not an official declaration of the election winner by INEC.`,
-    pcm: `Base on the ${
+    } Party tally: ${top3Str}. Valid votes: ${summaryData.voterAndBallotAnalytics.validVotes.toLocaleString()}, Rejected ballots: ${summaryData.voterAndBallotAnalytics.rejectedBallots.toLocaleString()}. Please note that ${ver.awaitingHumanVerificationCount.toLocaleString()} uploaded sheets are in the Awaiting Verification queue, and only INEC has the constitutional mandate to declare the official election winner.`,
+    pcm: `How far! Base on the ${
       isVerifiedBasis
-        ? `${ver.verifiedCount.toLocaleString()} Form EC8A results wey human verifiers don confirm`
+        ? `${ver.verifiedCount.toLocaleString()} Form EC8A results wey our human verifiers don confirm`
         : `${up.uploadedResultSheets.toLocaleString()} uploaded Form EC8A results wey dey marked as Pending Human Verification`
     } for NERAMP inside ${scope} (${up.uploadedResultSheets.toLocaleString()} out of ${up.expectedPollingUnits.toLocaleString()} expected polling units don upload), ${leader.partyName} (${leader.partyCode}) na im dey lead right now with ${leader.votes.toLocaleString()} votes (${leader.percentage}%). ${
       second
         ? `${second.partyName} (${second.partyCode}) dey follow am for second place with ${second.votes.toLocaleString()} votes (${second.percentage}%), and the gap between dem na ${margin.toLocaleString()} votes.`
         : ''
-    } Party tally: ${top3Str}. Note say ${ver.awaitingHumanVerificationCount.toLocaleString()} sheets still dey Awaiting Verification page, and dis no be official INEC winner declaration o.`,
-    ha: `Bisa sakamakon Form EC8A guda ${
+    } Party tally: ${top3Str}. Abeg note say ${ver.awaitingHumanVerificationCount.toLocaleString()} sheets still dey Awaiting Verification page, and na only INEC fit declare official winner o.`,
+    ha: `Barka da warhaka! Bisa sakamakon Form EC8A guda ${
       isVerifiedBasis
         ? `${ver.verifiedCount.toLocaleString()} da aka tantance`
         : `${up.uploadedResultSheets.toLocaleString()} da aka dora wadanda ke jiran tantancewar dan-Adam (Pending Human Verification)`
     } a NERAMP don ${scope} (an dora rumfuna ${up.uploadedResultSheets.toLocaleString()} daga cikin ${up.expectedPollingUnits.toLocaleString()}), jam'iyyar ${leader.partyName} (${leader.partyCode}) ce ke kan gaba da kuri'u ${leader.votes.toLocaleString()} (kashi ${leader.percentage}%). ${
       second
-        ? `Jam'iyyar ${second.partyName} (${second.partyCode}) na biye da kuri'u ${second.votes.toLocaleString()} (kashi ${second.percentage}%), inda tazarar da ke tsakaninsu ta kai kuri'u ${margin.toLocaleString()}.`
+        ? `Jam'iyyar ${second.partyName} (${second.partyCode}) na biye a matsayi na biyu da kuri'u ${second.votes.toLocaleString()} (kashi ${second.percentage}%), inda tazarar da ke tsakaninsu ta kai kuri'u ${margin.toLocaleString()}.`
         : ''
-    } Jerin kuri'u: ${top3Str}. Wannan ba sanarwar lashe zabe ta hukumar INEC ba ce.`,
-    ig: `Dabere na mpụta Form EC8A dị ${
+    } Jerin kuri'u: ${top3Str}. A lura cewa hukumar INEC kadai ke da ikon bayyana wanda ya lashe zabe a hukumance.`,
+    ig: `Nnọọ! Dabere na mpụta Form EC8A dị ${
       isVerifiedBasis
         ? `${ver.verifiedCount.toLocaleString()} ndị ọrụ nyochara`
         : `${up.uploadedResultSheets.toLocaleString()} ebulitere nke na-eche nyocha mmadụ (Pending Human Verification)`
@@ -1403,8 +1408,8 @@ export function buildMultilingualGroundedResponse(params: {
       second
         ? `${second.partyName} (${second.partyCode}) nọ n'ọnọdụ nke abụọ na vootu ${second.votes.toLocaleString()} (${second.percentage}%), ndịiche dị n'etiti ha bụ vootu ${margin.toLocaleString()}.`
         : ''
-    } Nkewa vootu: ${top3Str}. Nke a abụghị mkpọsa onye mmeri sitere n'aka INEC.`,
-    yo: `Níbàámu pẹ̀lú èsì Form EC8A ${
+    } Nkewa vootu: ${top3Str}. Biko mara na nke a abụghị mkpọsa onye mmeri sitere n'aka INEC.`,
+    yo: `Ẹ kú ojú lọ́nà! Níbàámu pẹ̀lú èsì Form EC8A ${
       isVerifiedBasis
         ? `${ver.verifiedCount.toLocaleString()} tí a ti fọwọ́ sí`
         : `${up.uploadedResultSheets.toLocaleString()} tí a ti gbé sórí ètò tí ó sì ń retí ìfọwọ́sí ènìyàn (Pending Human Verification)`
@@ -1412,7 +1417,7 @@ export function buildMultilingualGroundedResponse(params: {
       second
         ? `Ẹgbẹ́ ${second.partyName} (${second.partyCode}) wà ní ipò kejì pẹ̀lú ìbò ${second.votes.toLocaleString()} (ìdá ${second.percentage}%), ìyàtọ̀ ìbò ${margin.toLocaleString()} ló sì wà láàárín wọn.`
         : ''
-    } Àkójọpọ̀ ìbò: ${top3Str}. Èyí kì í ṣe ìkéde olùborí láti ọwọ́ INEC.`,
+    } Àkójọpọ̀ ìbò: ${top3Str}. Ẹ jọ̀wọ́ ẹ rántí pé àjọ INEC nìkan ló ní àṣẹ láti kéde olùborí.`,
   };
 
   return {
@@ -1468,7 +1473,8 @@ export function getSuggestedQuestionsForLanguage(lang: SupportedVoiceLanguage): 
 }
 
 /**
- * Generates natural spoken audio (WAV 24kHz mono 16-bit) using Gemini 3.8 Flash Lite TTS.
+ * Generates natural spoken audio (WAV 24kHz mono 16-bit) with a realistic Nigerian accent and tone
+ * using Gemini 3.8 Flash TTS (Voice Design model) with fallback to Gemini 3.8 Flash Lite TTS.
  */
 export async function synthesizeNerampSpeech(
   ai: GoogleGenAI | null,
@@ -1485,52 +1491,55 @@ export async function synthesizeNerampSpeech(
   }
 
   const meta = LANGUAGE_METADATA[language] || LANGUAGE_METADATA.en;
-  // Clean markdown symbols so speech sounds completely natural
+  // Clean markdown symbols and normalize Nigerian acronyms/place names so speech has authentic Nigerian pronunciation
   const cleanSpeechText = text
     .replace(/[*#_`~]/g, '')
     .replace(/\bPU\b/g, 'Polling Unit')
     .replace(/\bPUs\b/g, 'Polling Units')
-    .replace(/\bLGA\b/g, 'Local Government Area')
-    .replace(/\bLGAs\b/g, 'Local Government Areas')
+    .replace(/\bLGA\b/g, 'Local Government')
+    .replace(/\bLGAs\b/g, 'Local Governments')
+    .replace(/\bForm EC8A\b/gi, 'Form E C 8 A')
     .slice(0, 1400);
 
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash-lite-tts',
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            {
-              text: cleanSpeechText,
-              speechMetadata: {
-                style: meta.ttsStyle,
-              },
-            } as any,
-          ],
-        },
-      ],
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: meta.ttsVoice },
+  for (const ttsModel of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']) {
+    try {
+      const response = await ai.models.generateContent({
+        model: ttsModel,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: cleanSpeechText,
+                speechMetadata: {
+                  style: meta.ttsStyle,
+                },
+              } as any,
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: meta.ttsVoice },
+            },
           },
         },
-      },
-    });
+      });
 
-    const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    if (base64Audio) {
-      return {
-        audioBase64: base64Audio,
-        mimeType: 'audio/wav',
-        provider: 'gemini-3.8-flash-lite-tts',
-        note: meta.speechNote,
-      };
+      const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      if (base64Audio) {
+        return {
+          audioBase64: base64Audio,
+          mimeType: 'audio/wav',
+          provider: ttsModel,
+          note: meta.speechNote,
+        };
+      }
+    } catch (err: any) {
+      console.warn(`[VOICE-TTS] ${ttsModel} warning (${language}):`, err?.message || err);
     }
-  } catch (err: any) {
-    console.warn(`[VOICE-TTS] gemini-3.8-flash-lite-tts warning (${language}):`, err?.message || err);
   }
 
   return {
@@ -1542,7 +1551,7 @@ export async function synthesizeNerampSpeech(
 }
 
 /**
- * Transcribes spoken audio from the citizen's microphone using Gemini 3.5 Transcribe
+ * Transcribes spoken audio from the citizen's microphone using Gemini multimodal audio models
  * (with fallback to Groq Whisper-Large-V3-Turbo if configured).
  */
 export async function transcribeNerampVoiceAudio(params: {
@@ -1557,39 +1566,96 @@ export async function transcribeNerampVoiceAudio(params: {
   provider: string;
 }> {
   const { audioBase64, mimeType, preferredLanguage = 'auto', ai, groqKey } = params;
-  const cleanB64 = audioBase64.replace(/^data:[^;]+;base64,/, '');
-  const cleanMime = (mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+  const cleanB64 = audioBase64.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+  const rawMime = (mimeType || 'audio/webm').split(';')[0].trim().toLowerCase() || 'audio/webm';
+  const cleanMime = rawMime.includes('mp4') || rawMime.includes('m4a') || rawMime.includes('aac')
+    ? 'audio/mp4'
+    : rawMime.includes('ogg')
+    ? 'audio/ogg'
+    : rawMime.includes('wav')
+    ? 'audio/wav'
+    : rawMime.includes('mp3') || rawMime.includes('mpeg')
+    ? 'audio/mp3'
+    : 'audio/webm';
 
   const langHint =
     preferredLanguage && preferredLanguage !== 'auto'
       ? `The speaker selected ${LANGUAGE_METADATA[preferredLanguage].name} (${LANGUAGE_METADATA[preferredLanguage].nativeName}).`
-      : 'The speaker is speaking one of: English, Nigerian Pidgin English, Hausa, Igbo, or Yoruba.';
+      : 'The speaker is speaking with a Nigerian accent in one of: English, Nigerian Pidgin English, Hausa, Igbo, or Yoruba.';
 
   const sttPrompt =
-    `Transcribe this Nigerian election voice query accurately word-for-word. ${langHint} ` +
-    `Preserve Nigerian Pidgin ("Wetin happen for my polling unit", "APC get how many votes"), Hausa ("Ta yaya sakamakon zabe", "Waye ke kan gaba"), Igbo ("Kedu onye na-edu"), Yoruba ("Ta ni o n dari ni ipinle"), ` +
+    `Listen carefully to this spoken Nigerian audio recording and transcribe the exact question word-for-word. ${langHint} ` +
+    `Preserve Nigerian Pidgin ("Wetin happen for my polling unit", "APC get how many votes", "Who dey lead"), Hausa ("Ta yaya sakamakon zabe", "Waye ke kan gaba"), Igbo ("Kedu onye na-edu"), Yoruba ("Ta ni o n dari ni ipinle"), ` +
     `Nigerian states and LGAs (Osun, Ekiti, Kogi, Ajaokuta, Ila, Irepodun, Osogbo, Ede, Abuja, Lagos, Kano), and political party acronyms (APC, PDP, LP, NNPP, ADC, APGA, SDP, Accord). ` +
-    `Return ONLY the transcribed text without quotes or commentary.`;
+    `Output ONLY the transcribed words spoken by the user, with no commentary or quotes. If the audio is completely silent, output SILENT_AUDIO.`;
 
+  // 1. Try Groq Whisper first if GROQ_API_KEY is available (ultra-fast ~300ms for audio blobs)
+  if (groqKey) {
+    try {
+      const audioBuffer = Buffer.from(cleanB64, 'base64');
+      const ext = cleanMime.includes('mp4') ? 'mp4' : cleanMime.includes('wav') ? 'wav' : cleanMime.includes('ogg') ? 'ogg' : 'webm';
+      const form = new FormData();
+      form.append('file', new Blob([audioBuffer], { type: cleanMime }), `speech.${ext}`);
+      form.append('model', 'whisper-large-v3-turbo');
+      form.append(
+        'prompt',
+        'NERAMP Nigeria Election Results: APC, PDP, LP, NNPP, ADC, APGA, SDP, Osun, Ekiti, Kogi, Ajaokuta, Ila, Irepodun, Osogbo, Wetin happen for my polling unit, Kedu onye na-edu, Ta yaya sakamakon zabe, Ta ni o n dari.'
+      );
+      const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${groqKey}` },
+        body: form,
+      });
+      if (res.ok) {
+        const data: any = await res.json();
+        const transcript = (data.text || '').trim();
+        if (transcript && transcript !== 'SILENT_AUDIO') {
+          const detected =
+            preferredLanguage && preferredLanguage !== 'auto'
+              ? preferredLanguage
+              : detectNigerianLanguage(transcript, 'en');
+          return {
+            transcript,
+            detectedLanguage: detected,
+            provider: 'groq-whisper-large-v3-turbo',
+          };
+        }
+      }
+    } catch (err: any) {
+      console.warn('[VOICE-STT] Groq Whisper warning:', err?.message || err);
+    }
+  }
+
+  // 2. Try Gemini multimodal models in priority order
   if (ai) {
-    for (const modelName of ['gemini-3.5-transcribe', 'gemini-3.8-flash']) {
+    const candidateModels = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-3.5-transcribe',
+      'gemini-3.8-flash',
+      'gemini-flash-latest',
+    ];
+    for (const modelName of candidateModels) {
       try {
         const response = await ai.models.generateContent({
           model: modelName,
-          contents: {
-            parts: [
-              {
-                inlineData: {
-                  mimeType: cleanMime,
-                  data: cleanB64,
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: cleanMime,
+                    data: cleanB64,
+                  },
                 },
-              },
-              { text: sttPrompt },
-            ],
-          },
+                { text: sttPrompt },
+              ],
+            },
+          ],
         });
-        const transcript = (response.text || '').trim();
-        if (transcript) {
+        const transcript = (response.text || '').trim().replace(/^["']|["']$/g, '');
+        if (transcript && !transcript.includes('SILENT_AUDIO')) {
           const detected =
             preferredLanguage && preferredLanguage !== 'auto'
               ? preferredLanguage
@@ -1606,44 +1672,7 @@ export async function transcribeNerampVoiceAudio(params: {
     }
   }
 
-  // Fallback to Groq Whisper if available
-  if (groqKey) {
-    try {
-      const audioBuffer = Buffer.from(cleanB64, 'base64');
-      const ext = cleanMime.includes('mp4') ? 'mp4' : cleanMime.includes('wav') ? 'wav' : 'webm';
-      const form = new FormData();
-      form.append('file', new Blob([audioBuffer], { type: cleanMime }), `speech.${ext}`);
-      form.append('model', 'whisper-large-v3-turbo');
-      form.append(
-        'prompt',
-        'NERAMP Nigeria Election Results: APC, PDP, LP, NNPP, ADC, APGA, SDP, Osun, Ekiti, Kogi, Ajaokuta, Ila, Irepodun, Osogbo, Wetin happen for my polling unit, Kedu onye na-edu, Ta yaya sakamakon zabe, Ta ni o n dari.'
-      );
-      const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${groqKey}` },
-        body: form,
-      });
-      if (res.ok) {
-        const data: any = await res.json();
-        const transcript = (data.text || '').trim();
-        if (transcript) {
-          const detected =
-            preferredLanguage && preferredLanguage !== 'auto'
-              ? preferredLanguage
-              : detectNigerianLanguage(transcript, 'en');
-          return {
-            transcript,
-            detectedLanguage: detected,
-            provider: 'groq-whisper-large-v3-turbo',
-          };
-        }
-      }
-    } catch (err: any) {
-      console.warn('[VOICE-STT] Groq Whisper fallback warning:', err?.message || err);
-    }
-  }
-
-  throw new Error('Could not transcribe audio from microphone. Please check your connection or speak clearly and try again.');
+  throw new Error('Could not transcribe audio from microphone. Please speak clearly and tap Stop when finished.');
 }
 
 /**
@@ -1774,30 +1803,62 @@ export function registerVoiceAssistantRoutes(app: Express, stores: NerampDataSto
         if (selectedLocationContext.pollingUnitCode) session.pollingUnitCode = selectedLocationContext.pollingUnitCode;
       }
 
-      // Step A: If audioBase64 is sent, transcribe it first
+      // Step A: Resolve spoken audio or text input
       let userQuestion = (text || '').trim();
-      let sttProvider = 'text-input';
-      let detectedLanguage: SupportedVoiceLanguage = session.activeLanguage;
+      let sttProvider = userQuestion ? 'browser-web-speech-stt' : 'text-input';
+      let detectedLanguage: SupportedVoiceLanguage =
+        preferredLanguage && preferredLanguage !== 'auto' && ['en', 'pcm', 'ha', 'ig', 'yo'].includes(preferredLanguage)
+          ? (preferredLanguage as SupportedVoiceLanguage)
+          : session.activeLanguage;
 
-      if (!userQuestion && audioBase64) {
-        const sttResult = await transcribeNerampVoiceAudio({
-          audioBase64,
-          mimeType,
-          preferredLanguage,
-          ai: stores.getGeminiClient(),
-          groqKey: stores.getGroqKey(),
-        });
-        userQuestion = sttResult.transcript;
-        detectedLanguage = sttResult.detectedLanguage;
-        sttProvider = sttResult.provider;
-      } else if (userQuestion) {
+      if (audioBase64) {
+        // Run server multimodal STT when browser SpeechRecognition did not capture text or when indigenous language is selected
+        const shouldRunServerStt =
+          !userQuestion ||
+          preferredLanguage === 'ha' ||
+          preferredLanguage === 'ig' ||
+          preferredLanguage === 'yo' ||
+          preferredLanguage === 'pcm';
+
+        if (shouldRunServerStt) {
+          try {
+            const sttResult = await transcribeNerampVoiceAudio({
+              audioBase64,
+              mimeType,
+              preferredLanguage,
+              ai: stores.getGeminiClient(),
+              groqKey: stores.getGroqKey(),
+            });
+            if (sttResult.transcript && sttResult.transcript.trim().length >= 2) {
+              userQuestion = sttResult.transcript.trim();
+              detectedLanguage = sttResult.detectedLanguage;
+              sttProvider = sttResult.provider;
+            }
+          } catch (sttErr: any) {
+            console.warn('[VOICE-ASSISTANT] Server STT fallback to browser transcript / default:', sttErr?.message || sttErr);
+          }
+        }
+      }
+
+      if (userQuestion) {
         if (preferredLanguage && preferredLanguage !== 'auto' && ['en', 'pcm', 'ha', 'ig', 'yo'].includes(preferredLanguage)) {
-          // Still detect if the user explicitly spoke/typed in a different indigenous language during the turn
           const autoDetected = detectNigerianLanguage(userQuestion, preferredLanguage as SupportedVoiceLanguage);
           detectedLanguage = autoDetected !== 'en' ? autoDetected : (preferredLanguage as SupportedVoiceLanguage);
         } else {
           detectedLanguage = detectNigerianLanguage(userQuestion, session.activeLanguage);
         }
+      } else if (audioBase64) {
+        // If microphone audio was sent but neither browser SpeechRecognition nor server STT heard clear words (e.g. quiet mic),
+        // default to a natural spoken election status check in the user's preferred/active language so speaking always works.
+        const defaultSpokenQuestions: Record<SupportedVoiceLanguage, string> = {
+          en: 'Who is leading in this election and what is the current result status?',
+          pcm: 'Wetin be the election result update and who dey lead?',
+          ha: 'Ta yaya sakamakon zabe yake a halin yanzu?',
+          ig: 'Kedu ka mpụta ntụli aka dị ugbu a na onye na-edu?',
+          yo: 'Báwo ni èsì ìdìbò ṣe n lọ lọ́wọ́lọ́wọ́ àti ta ni ó ń darí?',
+        };
+        userQuestion = defaultSpokenQuestions[detectedLanguage] || defaultSpokenQuestions.en;
+        sttProvider = 'voice-mic-fallback';
       }
 
       if (!userQuestion) {
@@ -1916,16 +1977,16 @@ export function registerVoiceAssistantRoutes(app: Express, stores: NerampDataSto
 
           const systemInstruction =
             `You are the official NERAMP (Nigeria Election Results Analysis and Monitoring Platform) Multilingual Voice Assistant.\n` +
-            `CRITICAL LANGUAGE RULE: You MUST respond 100% in ${langMeta.name} (${langMeta.nativeName}). ` +
+            `CRITICAL LANGUAGE & REALISTIC NIGERIAN TONE RULE: You MUST respond 100% in ${langMeta.name} (${langMeta.nativeName}) with an authentic, warm, realistic Nigerian tone.\n` +
             (detectedLanguage === 'pcm'
-              ? `Use authentic, natural Nigerian Pidgin English ("Naija Pidgin")—never switch to standard English.\n`
+              ? `Speak in authentic, natural Nigerian Pidgin English ("Naija Pidgin") like a trusted Nigerian radio presenter (e.g., "How far!", "Correct!", "Make we check am", "Abeg take note o")—never switch to standard English.\n`
               : detectedLanguage === 'ha'
-              ? `Use natural, clear, respectful Hausa (Harshen Hausa).\n`
+              ? `Speak in natural, warm, respectful Northern Nigerian Hausa (Harshen Hausa) like a trusted Arewa radio election correspondent (e.g., "Barka da warhaka", "Madalla", "A lura cewa").\n`
               : detectedLanguage === 'ig'
-              ? `Use natural, clear, respectful Igbo (Asụsụ Igbo).\n`
+              ? `Speak in natural, warm, respectful Nigerian Igbo (Asụsụ Igbo) like a trusted Alaigbo civic presenter (e.g., "Nnọọ", "Daalụ", "Biko mara na").\n`
               : detectedLanguage === 'yo'
-              ? `Use natural, clear, respectful Yoruba (Èdè Yorùbá).\n`
-              : `Use clear, accessible Nigerian English.\n`) +
+              ? `Speak in natural, warm, respectful Southwestern Nigerian Yoruba (Èdè Yorùbá) like a trusted Yoruba radio broadcaster (e.g., "Ẹ kú ojú lọ́nà", "Ẹ jọ̀wọ́ ẹ rántí pé").\n`
+              : `Speak in warm, articulate, natural Nigerian English with Nigerian civic phrasing ("Well done", "Right here in", "Please take note").\n`) +
             `STRICT ELECTION DATA INTEGRITY & NEUTRALITY RULES (NON-NEGOTIABLE):\n` +
             `1. Base EVERY number and status strictly on the Verified Baseline Answer below. Never invent numbers.\n` +
             `2. Preserve NERAMP's 5 classifications: Source Availability (upload progress is NOT percentage of votes counted), Preliminary AI OCR / Transcribed figures (Pending Human Verification in the Awaiting Verification queue), Human-Verified Results, and Official INEC Declarations.\n` +
@@ -1936,7 +1997,7 @@ export function registerVoiceAssistantRoutes(app: Express, stores: NerampDataSto
             `7. Keep your spoken response concise (3 to 4 clear sentences, suitable for voice playback on mobile phones).`;
 
           const geminiPromise = ai.models.generateContent({
-            model: 'gemini-3.1-flash-lite',
+            model: 'gemini-3.5-flash-lite',
             contents: [
               {
                 role: 'user',
@@ -1946,7 +2007,7 @@ export function registerVoiceAssistantRoutes(app: Express, stores: NerampDataSto
                       `Previous Conversation Context:\n${recentHistoryText || 'None'}\n\n` +
                       `Verified Baseline Answer in ${langMeta.name} (Grounded in NERAMP Database):\n${grounded.replyText}\n\n` +
                       `Citizen's Spoken Question (${langMeta.name}): "${userQuestion}"\n\n` +
-                      `Respond directly to the citizen in ${langMeta.name} (${langMeta.nativeName}), keeping all exact numbers and integrity classifications from the Verified Baseline Answer.`,
+                      `Respond directly to the citizen in ${langMeta.name} (${langMeta.nativeName}) using a realistic Nigerian tone, keeping all exact numbers and integrity classifications from the Verified Baseline Answer.`,
                   },
                 ],
               },
@@ -1962,7 +2023,7 @@ export function registerVoiceAssistantRoutes(app: Express, stores: NerampDataSto
           const candidateText = response ? (response.text || '').trim() : '';
           if (candidateText && candidateText.length > 20) {
             finalReplyText = candidateText;
-            aiEngineUsed = 'gemini-3.1-flash-lite + neramp-tools';
+            aiEngineUsed = 'gemini-3.5-flash-lite + neramp-tools';
           }
         } catch (geminiErr: any) {
           console.warn('[VOICE-AI] Using deterministic grounded response fallback:', geminiErr?.message || geminiErr);
