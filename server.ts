@@ -14,6 +14,7 @@ import {
   INEC_NATIONAL_SUMMARY,
   buildOfficialLgasAndWards,
 } from './src/constants/inecStatistics.ts';
+import { registerVoiceAssistantRoutes } from './src/server/voiceAssistant.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -54,7 +55,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(self)');
 
   if (req.method === 'OPTIONS') {
     res.sendStatus(204);
@@ -4109,7 +4110,7 @@ loadOcrCache();
 let customGeminiApiKey = process.env.CUSTOM_GEMINI_API_KEY || '';
 
 function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = customGeminiApiKey || process.env.GEMINI_API_KEY;
+  const apiKey = customProviderKeys?.gemini || customGeminiApiKey || process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
   return new GoogleGenAI({
     apiKey,
@@ -8395,6 +8396,33 @@ app.post('/api/v1/admin/readiness/toggle-checklist', (req: Request, res: Respons
 
   item.completed = !item.completed;
   res.json({ success: true, item });
+});
+
+// ==========================================
+// NERAMP MULTILINGUAL AI VOICE ASSISTANT ROUTES
+// ==========================================
+registerVoiceAssistantRoutes(app, {
+  getElections: () => ELECTIONS,
+  getStates: () => STATES,
+  getLgas: () => LGAS,
+  getWards: () => WARDS,
+  getPollingUnits: () => POLLING_UNITS,
+  getResultSheets: () => RESULT_SHEETS,
+  getDiscrepancies: () => DISCREPANCIES,
+  getParties: () => PARTIES,
+  getCandidates: () => CANDIDATES,
+  getGeminiClient: () => getGeminiClient(),
+  getGroqKey: () => getEffectiveApiKey('groq'),
+  addAuditLog: (entry) => {
+    AUDIT_LOGS.unshift({
+      id: 'audit-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      timestamp: new Date().toISOString(),
+      actor: entry.actor,
+      action: entry.action,
+      target: entry.target,
+      details: entry.details,
+    });
+  },
 });
 
 // ==========================================

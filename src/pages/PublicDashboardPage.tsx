@@ -26,6 +26,7 @@ import { VerificationDistributionChart } from '../components/VerificationDistrib
 import { InteractiveElectionMap } from '../components/InteractiveElectionMap';
 import { DisclaimerBanner } from '../components/DisclaimerBanner';
 import { DataExportModal } from '../components/DataExportModal';
+import { DashboardVoiceAssistantSection } from '../components/DashboardVoiceAssistantSection';
 
 export const PublicDashboardPage: React.FC = () => {
   const {
@@ -333,6 +334,9 @@ export const PublicDashboardPage: React.FC = () => {
           status={summary && summary.discrepancyCount > 0 ? 'alert' : 'normal'}
         />
       </div>
+
+      {/* YOUR ELECTION ASSISTANT: Multilingual Voice-First Assistant Section */}
+      <DashboardVoiceAssistantSection />
 
       {/* Primary Visualizations: Political Party Breakdown & Upload Progression */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

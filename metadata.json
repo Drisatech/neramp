@@ -1,6 +1,6 @@
 {
   "name": "Nigeria Election Watch",
   "description": "Independent election results analysis, polling-unit result sheet monitoring, verification, and discrepancy identification platform for Nigeria.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone", "geolocation"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

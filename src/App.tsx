@@ -6,6 +6,7 @@ import { ElectionProvider } from './context/ElectionContext';
 import { ThemeAccessibilityProvider } from './context/ThemeAccessibilityContext';
 import { Navbar } from './components/Navbar';
 import { AccessibilityMenu } from './components/AccessibilityMenu';
+import { VoiceAssistantWidget } from './components/VoiceAssistantWidget';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
 // Pages
@@ -41,6 +42,9 @@ export function App() {
 
                 {/* PWD Accessibility & Theme Drawer + Floating Quick Trigger */}
                 <AccessibilityMenu />
+
+                {/* Multilingual AI Voice Assistant Floating Trigger & Drawer (TALK TO NERAMP) */}
+                <VoiceAssistantWidget />
 
                 {/* Page Content Body */}
                 <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">

@@ -1115,5 +1115,74 @@ export async function restoreDatabaseSnapshot(snapshotPayload: any) {
   return res.json();
 }
 
+// ==========================================
+// Multilingual AI Voice Assistant Endpoints
+// ==========================================
 
+export type VoiceLanguageCode = 'auto' | 'en' | 'pcm' | 'ha' | 'ig' | 'yo';
 
+export interface VoiceQueryPayload {
+  text?: string;
+  audioBase64?: string;
+  mimeType?: string;
+  preferredLanguage?: VoiceLanguageCode;
+  electionId?: string;
+  sessionId?: string;
+  synthesizeAudio?: boolean;
+  selectedLocationContext?: {
+    stateCode?: string;
+    stateName?: string;
+    lgaCode?: string;
+    lgaName?: string;
+    wardCode?: string;
+    wardName?: string;
+    pollingUnitCode?: string;
+    pollingUnitName?: string;
+  };
+  gpsCoordinates?: {
+    latitude: number;
+    longitude: number;
+  };
+}
+
+export async function fetchVoiceAssistantConfig() {
+  const res = await fetch(`${API_BASE}/voice-assistant/config`);
+  if (!res.ok) throw new Error('Failed to load voice assistant configuration');
+  return res.json();
+}
+
+export async function sendVoiceAssistantQuery(payload: VoiceQueryPayload) {
+  const res = await fetch(`${API_BASE}/voice-assistant/query`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Voice assistant request failed');
+  }
+  return res.json();
+}
+
+export async function synthesizeVoiceAssistantSpeech(text: string, language: string) {
+  const res = await fetch(`${API_BASE}/voice-assistant/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, language }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Speech generation failed');
+  }
+  return res.json();
+}
+
+export async function clearVoiceAssistantSession(sessionId?: string) {
+  const res = await fetch(`${API_BASE}/voice-assistant/session/clear`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId }),
+  });
+  if (!res.ok) throw new Error('Failed to clear voice session');
+  return res.json();
+}
