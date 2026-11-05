@@ -453,7 +453,13 @@ export const AdminCommandCentrePage: React.FC = () => {
     try {
       setIsManualIngesting(true);
       const res = await triggerIngestionRun('InecApprovedSourceAdapter', 'elec-2026-gov-osun');
-      showNotification('success', `Ingestion run completed: ${res.data.recordsProcessed} polling units processed.`);
+      const newCount = res.stats?.newPusCount ?? res.data?.newPusCount ?? res.data?.recordsProcessed ?? 0;
+      const retrievedCount = res.stats?.totalPusProcessed ?? res.data?.recordsRetrieved ?? newCount;
+      const skippedCount = res.stats?.skippedDuplicates ?? res.data?.duplicatesSkipped ?? 0;
+      showNotification(
+        'success',
+        `Ingestion run completed: ${retrievedCount} polling units retrieved (${newCount} newly uploaded, ${skippedCount} duplicates skipped).`
+      );
       const updatedJobs = await fetchIngestionJobs();
       setIngestionJobs(updatedJobs.data);
       const updatedMetrics = await fetchCommandCenterMetrics();

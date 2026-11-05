@@ -175,7 +175,7 @@ export const AdminIngestionPage: React.FC = () => {
     try {
       setIsLoopActionRunning(true);
       setLoopFeedback(null);
-      const res = await startLiveLoopExtraction(loopIntervalMinutes * 60, selectedElection);
+      const res = await startLiveLoopExtraction(loopIntervalMinutes, selectedElection);
       setLoopStatus(res.data);
       setLoopFeedback(`Live Loop Extraction started: querying INEC portal every ${loopIntervalMinutes} minute(s).`);
       await loadAll();
@@ -262,11 +262,13 @@ export const AdminIngestionPage: React.FC = () => {
       setIsRunning(true);
       setTriggerSuccess(null);
       const res = await triggerIngestionRun(selectedAdapter, selectedElection, maxWards);
-      const processed = res.data?.recordsProcessed || 0;
-      const skipped = res.data?.duplicatesSkipped || 0;
-      const revised = res.data?.revisedCount || 0;
+      const newCount = res.stats?.newPusCount ?? res.data?.newPusCount ?? res.data?.recordsProcessed ?? 0;
+      const retrievedCount = res.stats?.totalPusProcessed ?? res.data?.recordsRetrieved ?? newCount;
+      const skipped = res.stats?.skippedDuplicates ?? res.data?.duplicatesSkipped ?? res.data?.recordsSkippedDuplicate ?? 0;
+      const revised = res.stats?.revisedCount ?? res.data?.revisedCount ?? res.data?.recordsRevised ?? 0;
+      const transcribed = res.stats?.transcribedCount ?? res.data?.transcribedCount ?? newCount;
       setTriggerSuccess(
-        `Ingestion run completed: ${processed} new polling unit(s) uploaded, ${skipped} existing unchanged unit(s) skipped to prevent duplicates, ${revised} altered result sheet(s) versioned.`
+        `Ingestion run completed: ${retrievedCount} polling unit(s) retrieved from INEC portal (${newCount} newly uploaded, ${transcribed} Form EC8A sheet(s) transcribed, ${skipped} existing unchanged unit(s) skipped to prevent duplicates, ${revised} altered result sheet(s) versioned).`
       );
       await loadAll();
     } catch (err: any) {
@@ -450,7 +452,8 @@ export const AdminIngestionPage: React.FC = () => {
                 Authorised INEC Integration Details
               </h3>
               <p className="text-xs text-slate-500 font-mono">
-                Authorised Portal: {statusData?.officialPortalUrl}
+                Authorised Portal: {statusData?.officialPortalUrl || 'https://inecelectionresults.ng'} ·{' '}
+                {statusData?.officialTypesUrl || 'https://inecelectionresults.ng/elections/types'}
               </p>
             </div>
 
@@ -991,9 +994,9 @@ export const AdminIngestionPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="text-slate-700 font-medium">{job.sourceAttribution || job.adapter}</div>
-                <div className="flex items-center justify-between text-slate-400 font-mono text-[11px]">
+                <div className="flex items-center justify-between text-slate-500 font-mono text-[11px]">
                   <span>
-                    Processed: {job.recordsProcessed} · Discrepancies: {job.discrepanciesDetected || 0}
+                    Retrieved: {job.recordsRetrieved ?? job.recordsProcessed ?? 0} · New: {job.newPusCount ?? job.recordsProcessed ?? 0} · Skipped: {job.recordsSkippedDuplicate ?? job.duplicatesSkipped ?? 0}
                   </span>
                   <span>{new Date(job.startedAt).toLocaleTimeString()} WAT</span>
                 </div>

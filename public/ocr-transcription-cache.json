@@ -1,1 +1,85 @@
-{}
+{
+  "https://inc-s3-cache.incportals.com/cached/express/results/2998/30/615/7035/97419/4145d15f-0bf1-4eea-9322-6e34fc2225bf.jpg": {
+    "partyScores": [
+      {
+        "partyCode": "A",
+        "votesInFigures": 347,
+        "votesInWords": "Three hundred and Fourty Seven"
+      },
+      {
+        "partyCode": "ADC",
+        "votesInFigures": 4,
+        "votesInWords": "FOUR"
+      },
+      {
+        "partyCode": "APC",
+        "votesInFigures": 233,
+        "votesInWords": "Two hundred and thirty three"
+      },
+      {
+        "partyCode": "APM",
+        "votesInFigures": 1,
+        "votesInWords": "ONE"
+      },
+      {
+        "partyCode": "ZLP",
+        "votesInFigures": 1,
+        "votesInWords": "ONE"
+      }
+    ],
+    "accreditedVoters": 594,
+    "ballotPapersIssued": 1027,
+    "electionDateOnForm": "15/8/2026",
+    "lgaName": "ILA",
+    "pollingUnitCode": "007",
+    "pollingUnitName": "OGUNLADE JUNCTION",
+    "rejectedBallots": 6,
+    "serialNumber": "0001916",
+    "spoiledBallotPapers": 2,
+    "stateName": "OSUN",
+    "totalUsedBallotPapers": 594,
+    "totalValidVotes": 586,
+    "unusedBallotPapers": 433,
+    "votersOnRegister": 1027,
+    "wardName": "EJIGBO III",
+    "modelUsed": "gemini-3.1-flash-lite",
+    "transcribedAt": "2026-11-05T14:07:43.773Z"
+  },
+  "https://inc-s3-cache.incportals.com/cached/express/results/2998/30/615/7035/97414/4d671fb0-3acc-43dc-b51c-c0d2d304a11c.jpg": {
+    "partyScores": [
+      {
+        "partyCode": "A",
+        "votesInFigures": 221,
+        "votesInWords": "Two hundred & Twenty-one"
+      },
+      {
+        "partyCode": "ADC",
+        "votesInFigures": 38,
+        "votesInWords": "Thirty-Eight"
+      },
+      {
+        "partyCode": "APC",
+        "votesInFigures": 180,
+        "votesInWords": "One hundred & Eighty"
+      }
+    ],
+    "accreditedVoters": 441,
+    "ballotPapersIssued": 945,
+    "electionDateOnForm": "15/08/2026",
+    "lgaName": "EJIGBO",
+    "pollingUnitCode": "002",
+    "pollingUnitName": "ST. MICHAEL PRY. SCHOOL",
+    "presidingOfficerName": "ADEYEYE ABUBAKAR O.",
+    "rejectedBallots": 2,
+    "serialNumber": "0001911",
+    "spoiledBallotPapers": 0,
+    "stateName": "OSUN",
+    "totalUsedBallotPapers": 441,
+    "totalValidVotes": 439,
+    "unusedBallotPapers": 504,
+    "votersOnRegister": 945,
+    "wardName": "EJIGBO III",
+    "modelUsed": "gemini-3.1-flash-lite",
+    "transcribedAt": "2026-11-05T14:08:25.461Z"
+  }
+}

@@ -1,5 +1,69 @@
 [
   {
+    "id": "audit-1793890444469",
+    "timestamp": "2026-11-05T14:54:04.469Z",
+    "actor": "admin:purge_command",
+    "action": "PURGE_DEMO_FIXTURES_RESET_ZERO",
+    "target": "database_store",
+    "details": "All demo fixtures, results, and mock records purged. System reset to clean zero state."
+  },
+  {
+    "id": "audit-1793890309567",
+    "timestamp": "2026-11-05T14:51:49.567Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1002",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 63 new Polling Units uploaded (63 Form EC8A sheets transcribed), 0 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793890309510",
+    "timestamp": "2026-11-05T14:51:49.510Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1001",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 49 new Polling Units uploaded (49 Form EC8A sheets transcribed), 0 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793890309438",
+    "timestamp": "2026-11-05T14:51:49.438Z",
+    "actor": "admin:purge_command",
+    "action": "PURGE_DEMO_FIXTURES_RESET_ZERO",
+    "target": "database_store",
+    "details": "All demo fixtures, results, and mock records purged. System reset to clean zero state."
+  },
+  {
+    "id": "audit-1793890000859",
+    "timestamp": "2026-11-05T14:46:40.859Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1002",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 0 new Polling Units uploaded (0 Form EC8A sheets transcribed), 0 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793890000775",
+    "timestamp": "2026-11-05T14:46:40.775Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1001",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 0 new Polling Units uploaded (0 Form EC8A sheets transcribed), 0 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793890000506",
+    "timestamp": "2026-11-05T14:46:40.506Z",
+    "actor": "admin:purge_command",
+    "action": "PURGE_DEMO_FIXTURES_RESET_ZERO",
+    "target": "database_store",
+    "details": "All demo fixtures, results, and mock records purged. System reset to clean zero state."
+  },
+  {
+    "id": "audit-1793887706670",
+    "timestamp": "2026-11-05T14:08:26.670Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1001",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 49 new Polling Units uploaded, 0 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
     "id": "audit-1792748214257",
     "timestamp": "2026-10-23T09:36:54.257Z",
     "actor": "drisatech@gmail.com",
