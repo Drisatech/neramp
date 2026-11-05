@@ -149,6 +149,25 @@ export function App() {
                     }
                   />
 
+                  <Route
+                    path="/awaiting-verification"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={[
+                          'RESULT_VERIFIER',
+                          'ELECTION_ANALYST',
+                          'STATE_COORDINATOR',
+                          'LGA_COORDINATOR',
+                          'MONITORING_COORDINATOR',
+                          'SUPER_ADMIN',
+                          'PROJECT_ADMIN',
+                        ]}
+                      >
+                        <VerificationQueuePage />
+                      </ProtectedRoute>
+                    }
+                  />
+
                   {/* Administrative Command Centre */}
                   <Route
                     path="/command-centre"

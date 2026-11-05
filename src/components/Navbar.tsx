@@ -149,7 +149,7 @@ export const Navbar: React.FC = () => {
     },
     {
       to: '/verification-queue',
-      label: 'Result Verification',
+      label: 'Awaiting Verification',
       icon: CheckCircle2,
       roles: ['RESULT_VERIFIER', 'ELECTION_ANALYST', 'STATE_COORDINATOR', 'LGA_COORDINATOR', 'MONITORING_COORDINATOR', 'SUPER_ADMIN', 'PROJECT_ADMIN'],
     },

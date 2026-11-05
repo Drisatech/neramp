@@ -266,7 +266,7 @@ export const PollingUnitsPage: React.FC = () => {
           >
             <option value="">Verification: All Statuses</option>
             <option value="VERIFIED">Verified</option>
-            <option value="PENDING_VERIFICATION">Awaiting Verification</option>
+            <option value="PENDING_VERIFICATION">Awaiting Verification (Pending Human Verification)</option>
             <option value="DISCREPANCY_FLAGGED">Discrepancy Flagged</option>
           </select>
 

@@ -3416,12 +3416,45 @@ app.post('/api/v1/verification/:resultSheetId/review', (req: Request, res: Respo
 
   sheet.verifiedBy = officerName;
   sheet.verifiedAt = new Date().toISOString();
-  sheet.verifierNotes = notes || 'Reviewed via verification queue.';
+  sheet.verifierNotes = notes || (decision === 'APPROVED' ? 'Verified and certified by human verifier.' : 'Discrepancy flagged during human verification.');
+  sheet.requiresHumanReview = decision !== 'APPROVED';
   if (sheet.arithmeticCheck?.details) {
-    sheet.arithmeticCheck.details = sheet.arithmeticCheck.details.replace(
-      /^Gemini Vision AI OCR verified:/i,
-      `${officerName} verified:`
-    );
+    sheet.arithmeticCheck.details = sheet.arithmeticCheck.details
+      .replace(/^Gemini Vision AI OCR verified:/i, `${officerName} verified:`)
+      .replace(/Status: Pending Human Verification\./i, `Verified by ${officerName}.`);
+  }
+
+  if (decision === 'APPROVED') {
+    DISCREPANCIES = DISCREPANCIES.filter((d) => d.pollingUnitCode !== sheet.pollingUnitCode);
+  } else if (targetPu) {
+    const sumOfPartyVotes = Object.values(sheet.transcription?.partyVotes || {}).reduce((acc, v) => acc + Number(v || 0), 0);
+    const validVotes = Number(sheet.transcription?.validVotes || 0);
+    const accreditedVoters = Number(targetPu.accreditedVoters || 0);
+    const overvotingDetected = accreditedVoters > 0 && validVotes > accreditedVoters;
+    const existingDisc = DISCREPANCIES.find((d) => d.pollingUnitCode === targetPu.code);
+    if (existingDisc) {
+      existingDisc.status = 'REQUIRES_REVIEW';
+      existingDisc.reviewNotes = notes || sheet.arithmeticCheck?.details || 'Flagged by human verifier during verification review.';
+      existingDisc.detectedAt = new Date().toISOString();
+    } else {
+      const stObj = STATES.find((s) => s.code === targetPu.stateCode);
+      const lgaObj = LGAS.find((l) => l.code === targetPu.lgaCode);
+      DISCREPANCIES.unshift({
+        id: `disc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        electionId: targetPu.electionId,
+        pollingUnitCode: targetPu.code,
+        pollingUnitName: targetPu.name,
+        stateName: stObj?.name || targetPu.stateCode,
+        lgaName: lgaObj?.name || targetPu.lgaCode,
+        category: overvotingDetected ? 'BALLOT_TOTAL_EXCEEDS_ACCREDITED' : 'ARITHMETIC_MISMATCH',
+        severity: 'HIGH',
+        originalValue: `Valid Votes: ${validVotes} | Accredited: ${accreditedVoters}`,
+        comparedValue: `Sum of Party Votes: ${sumOfPartyVotes}`,
+        detectedAt: new Date().toISOString(),
+        status: 'REQUIRES_REVIEW',
+        reviewNotes: notes || sheet.arithmeticCheck?.details || `Flagged by ${officerName} during human verification.`,
+      });
+    }
   }
 
   // Ensure versionHistory and auditLogs arrays exist
@@ -3439,7 +3472,7 @@ app.post('/api/v1/verification/:resultSheetId/review', (req: Request, res: Respo
     actor: officerName,
     actionType: decision === 'APPROVED' ? 'VERIFICATION_SIGN_OFF' : 'DISCREPANCY_FLAG',
     timestamp: new Date().toISOString(),
-    reason: notes || (decision === 'APPROVED' ? 'Form EC8A certified by human verifier.' : 'Discrepancy flagged.'),
+    reason: notes || (decision === 'APPROVED' ? 'Form EC8A certified by human verifier.' : 'Discrepancy flagged by human verifier.'),
   });
 
   sheet.auditLogs = sheet.auditLogs || [];
@@ -3536,8 +3569,11 @@ app.post('/api/v1/verification/:resultSheetId/correct-transcription', (req: Requ
 
   const targetPu = POLLING_UNITS.find((p) => p.code === sheet.pollingUnitCode);
   if (targetPu) {
-    targetPu.verificationStatus = calcSum === cast ? 'VERIFIED' : 'DISCREPANCY_FLAGGED';
+    targetPu.verificationStatus = calcSum === cast ? 'VERIFIED' : 'PENDING_VERIFICATION';
     targetPu.transcriptionStatus = 'COMPLETED';
+    if (calcSum === cast) {
+      DISCREPANCIES = DISCREPANCIES.filter((d) => d.pollingUnitCode !== sheet.pollingUnitCode);
+    }
     if (ballotStatistics?.registeredVoters) targetPu.registeredVoters = Number(ballotStatistics.registeredVoters);
     if (ballotStatistics?.accreditedVoters) targetPu.accreditedVoters = Number(ballotStatistics.accreditedVoters);
   }
@@ -5062,46 +5098,36 @@ function applyOcrExtractionToSheetAndPu(
     presidingOfficerName: extracted.presidingOfficerName,
     electionDateOnForm: extracted.electionDateOnForm,
   };
+  const hasHumanSignOff = Boolean(
+    sheet.versionHistory?.some((h: any) =>
+      ['VERIFICATION_SIGN_OFF', 'DISCREPANCY_FLAG', 'MANUAL_CORRECTION'].includes(h.actionType)
+    )
+  );
+
   sheet.arithmeticCheck = {
     passed: arithmeticPassed,
     difference,
     formula: `Party Sum (${sumOfPartyVotes}) = Valid (${validVotes}) + Rejected (${rejectedVotes}) = Cast (${totalVotesCast}) | Used Ballots (#5+#6+#7) = ${totalUsedBallots}`,
     details: arithmeticPassed
-      ? `${officerName} verified: Party votes sum (${sumOfPartyVotes}) matches Total Valid Votes (${validVotes}) and is within Accredited Voters (${accreditedVoters}). Presiding Officer: ${extracted.presidingOfficerName || 'Recorded'}.`
+      ? `AI OCR extracted: Party votes sum (${sumOfPartyVotes}) matches Total Valid Votes (${validVotes}) and is within Accredited Voters (${accreditedVoters}). Status: Pending Human Verification.`
       : overvotingDetected
-      ? `Overvoting Alert: Total Valid Votes (${validVotes}) exceeds Accredited Voters (${accreditedVoters}).`
-      : `Arithmetic Variance: Sum of party votes (${sumOfPartyVotes}) differs from Total Valid Votes (${validVotes}) by ${difference}.`,
+      ? `AI OCR extraction note: Total Valid Votes (${validVotes}) exceeds Accredited Voters (${accreditedVoters}). Status: Pending Human Verification.`
+      : `AI OCR extraction note: Sum of party votes (${sumOfPartyVotes}) differs from Total Valid Votes (${validVotes}) by ${difference}. Status: Pending Human Verification.`,
   };
-  sheet.verifiedBy = arithmeticPassed ? officerName : 'Pending Human Review';
-  sheet.verifiedAt = new Date().toISOString();
-  sheet.verifierNotes = `Transcribed from official Form EC8A (${extracted.serialNumber ? 'S/N ' + extracted.serialNumber : sheet.id}). Presiding Officer: ${extracted.presidingOfficerName || 'Recorded'}.`;
-  sheet.requiresHumanReview = !arithmeticPassed || confidencePct < 85;
+
+  if (!hasHumanSignOff) {
+    sheet.verifiedBy = 'Pending Human Verification';
+    sheet.verifiedAt = new Date().toISOString();
+    sheet.verifierNotes = `Transcribed from official Form EC8A (${extracted.serialNumber ? 'S/N ' + extracted.serialNumber : sheet.id}). Awaiting human verification in Verification Queue.`;
+    sheet.requiresHumanReview = true;
+  }
 
   if (pu) {
     if (votersOnRegister > 0) pu.registeredVoters = votersOnRegister;
     if (accreditedVoters > 0) pu.accreditedVoters = accreditedVoters;
     pu.transcriptionStatus = 'COMPLETED';
-    pu.verificationStatus = arithmeticPassed ? 'VERIFIED' : 'DISCREPANCY_FLAGGED';
-  }
-
-  if (!arithmeticPassed && pu) {
-    const existingDisc = DISCREPANCIES.find((d) => d.pollingUnitCode === pu.code);
-    if (!existingDisc) {
-      DISCREPANCIES.unshift({
-        id: `disc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        electionId: pu.electionId,
-        pollingUnitCode: pu.code,
-        pollingUnitName: pu.name,
-        stateName: extracted.stateName || pu.stateCode,
-        lgaName: extracted.lgaName || pu.lgaCode,
-        category: overvotingDetected ? 'OVERVOTING_FLAG' : 'ARITHMETIC_MISMATCH',
-        severity: 'HIGH',
-        originalValue: `Valid Votes: ${validVotes} | Accredited: ${accreditedVoters}`,
-        comparedValue: `Sum of Party Votes: ${sumOfPartyVotes}`,
-        detectedAt: new Date().toISOString(),
-        status: 'REQUIRES_REVIEW',
-        reviewNotes: sheet.arithmeticCheck.details,
-      });
+    if (!hasHumanSignOff) {
+      pu.verificationStatus = 'PENDING_VERIFICATION';
     }
   }
 
@@ -5357,7 +5383,7 @@ function resolveCanonicalLgaAndWard(
   return { lgaCode: finalLgaCode, wardCode: finalWardCode };
 }
 
-// Clean OCR cache hydration: only applies OCR extractions to sheets that exist in RESULT_SHEETS if cached
+// Clean OCR cache hydration & ensure unverified AI extractions are routed to Pending Human Verification
 function hydratePollingUnitsFromOcrCache() {
   let hydrated = 0;
   for (const [docUrl, entry] of Object.entries(OCR_CACHE)) {
@@ -5370,36 +5396,45 @@ function hydratePollingUnitsFromOcrCache() {
       hydrated++;
     }
   }
-  // Also normalize any legacy "Gemini Vision AI OCR" strings in existing RESULT_SHEETS
-  const defaultOfficer = resolveVerifierOfficerName();
+
+  const humanFlaggedPuCodes = new Set<string>();
   let sanitizedCount = 0;
   for (const sheet of Object.values(RESULT_SHEETS)) {
-    let changed = false;
-    if (
-      sheet.verifiedBy &&
-      sheet.verifiedBy.toLowerCase().includes('gemini vision ai ocr')
-    ) {
-      sheet.verifiedBy = defaultOfficer;
-      changed = true;
+    const hasHumanSignOff = Boolean(
+      sheet.versionHistory?.some((h: any) =>
+        ['VERIFICATION_SIGN_OFF', 'DISCREPANCY_FLAG', 'MANUAL_CORRECTION'].includes(h.actionType)
+      )
+    );
+    const hasHumanDiscrepancyFlag = Boolean(
+      sheet.versionHistory?.some((h: any) => h.actionType === 'DISCREPANCY_FLAG')
+    );
+    if (hasHumanDiscrepancyFlag) {
+      humanFlaggedPuCodes.add(sheet.pollingUnitCode);
     }
-    if (
-      sheet.arithmeticCheck?.details &&
-      sheet.arithmeticCheck.details.toLowerCase().includes('gemini vision ai ocr verified')
-    ) {
-      const officerForSheet =
-        sheet.verifiedBy && !sheet.verifiedBy.toLowerCase().includes('pending')
-          ? sheet.verifiedBy
-          : defaultOfficer;
-      sheet.arithmeticCheck.details = sheet.arithmeticCheck.details.replace(
-        /Gemini Vision AI OCR verified/gi,
-        `${officerForSheet} verified`
-      );
-      changed = true;
+
+    if (!hasHumanSignOff) {
+      if (sheet.verifiedBy !== 'Pending Human Verification') {
+        sheet.verifiedBy = 'Pending Human Verification';
+        sanitizedCount++;
+      }
+      sheet.requiresHumanReview = true;
+      const pu = POLLING_UNITS.find((p) => p.code === sheet.pollingUnitCode || p.resultSheetId === sheet.id);
+      if (pu && pu.uploadStatus === 'UPLOADED' && pu.verificationStatus !== 'PENDING_VERIFICATION') {
+        pu.verificationStatus = 'PENDING_VERIFICATION';
+        sanitizedCount++;
+      }
     }
-    if (changed) sanitizedCount++;
   }
+
+  // Remove any AI-auto-generated discrepancies that were not explicitly flagged by a human verifier
+  const prevDiscCount = DISCREPANCIES.length;
+  DISCREPANCIES = DISCREPANCIES.filter((d) => humanFlaggedPuCodes.has(d.pollingUnitCode));
+  if (DISCREPANCIES.length !== prevDiscCount) {
+    sanitizedCount += prevDiscCount - DISCREPANCIES.length;
+  }
+
   if (hydrated > 0 || sanitizedCount > 0) {
-    console.log(`[OCR CACHE HYDRATION] Applied cached OCR to ${hydrated} sheets; normalized ${sanitizedCount} verifier attributions.`);
+    console.log(`[OCR CACHE HYDRATION] Applied cached OCR to ${hydrated} sheets; routed ${sanitizedCount} unverified records to Pending Human Verification.`);
     saveDatabaseToDisk(true);
   }
 }
@@ -5606,6 +5641,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
             existingSheet.uploadTimestamp = doc.updated_at || new Date().toISOString();
             existingSheet.retrievalTimestamp = new Date().toISOString();
             existingSheet.requiresHumanReview = true;
+            existingSheet.verifiedBy = 'Pending Human Verification';
             existingSheet.reviewReasons = [
               `INEC portal uploaded revised Form EC8A document (updated_at: ${doc.updated_at || 'N/A'}).`,
             ];
@@ -5650,7 +5686,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
               applyOcrExtractionToSheetAndPu(
                 resultSheetId,
                 fallbackExtraction,
-                'INEC IReV Form EC8A Auto-Extractor'
+                'Pending Human Verification'
               );
               transcribedCount++;
             }
@@ -5658,7 +5694,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
             continue;
           }
         } else {
-          // Brand new polling unit upload from official INEC portal
+          // Brand new polling unit upload from official INEC portal — mark as PENDING_VERIFICATION (Awaiting Verification)
           const cachedOcr = hasPhoto ? OCR_CACHE[docUrl] : undefined;
           const initialExtraction = hasPhoto
             ? cachedOcr ||
@@ -5689,7 +5725,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
             electionId: targetElectionId,
             uploadStatus: hasPhoto ? 'UPLOADED' : 'NOT_YET_UPLOADED',
             transcriptionStatus: hasPhoto ? 'COMPLETED' : 'NOT_APPLICABLE',
-            verificationStatus: hasPhoto ? 'VERIFIED' : 'NOT_APPLICABLE',
+            verificationStatus: hasPhoto ? 'PENDING_VERIFICATION' : 'NOT_APPLICABLE',
             sourceUploadTimestamp: doc.updated_at || new Date().toISOString(),
             lastRetrievedTimestamp: new Date().toISOString(),
             resultSheetId: hasPhoto ? resultSheetId : undefined,
@@ -5714,6 +5750,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
               ocrConfidence: 98.4,
               sourceStatus: 'ORIGINAL',
               version: 1,
+              requiresHumanReview: true,
               transcription: {
                 validVotes: 0,
                 rejectedVotes: 0,
@@ -5731,11 +5768,11 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
                 passed: true,
                 difference: 0,
                 formula: '',
-                details: 'Form EC8A scan retrieved from Official INEC Results Portal (https://inecelectionresults.ng).',
+                details: 'Form EC8A scan retrieved from Official INEC Results Portal (https://inecelectionresults.ng). Status: Pending Human Verification.',
               },
-              verifiedBy: 'INEC IReV Form EC8A Auto-Extractor',
+              verifiedBy: 'Pending Human Verification',
               verifiedAt: new Date().toISOString(),
-              verifierNotes: `Official Form EC8A document from INEC IReV (https://inecelectionresults.ng): ${docUrl}`,
+              verifierNotes: `Official Form EC8A document from INEC IReV (https://inecelectionresults.ng): ${docUrl}. Awaiting human verification.`,
               versionHistory: [
                 {
                   versionNumber: 1,
@@ -5744,7 +5781,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
                   timestamp: new Date().toISOString(),
                   reason: `Initial result sheet ingestion from Official INEC Results Portal (uploaded at ${
                     doc.updated_at || 'N/A'
-                  })`,
+                  }) — routed to Awaiting Verification (Pending Human Verification).`,
                 },
               ],
             };
@@ -5752,7 +5789,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
             applyOcrExtractionToSheetAndPu(
               resultSheetId,
               initialExtraction,
-              'INEC IReV Form EC8A Auto-Extractor'
+              'Pending Human Verification'
             );
             transcribedCount++;
           }

@@ -117,9 +117,16 @@ export const PollingUnitDetailPage: React.FC = () => {
       pu.transcriptionStatus === 'PENDING' ||
       pu.transcriptionStatus === 'IN_PROGRESS');
 
-  // Resolve human Verification Officer name (replaces any legacy "Gemini Vision AI OCR..." label with the logged-in account name or recorded human officer)
+  // Resolve human Verification Officer name or Pending Human Verification status
   const resolvedVerifierName = (() => {
     const rawVerifier = sheet?.verifiedBy || '';
+    if (
+      pu.verificationStatus === 'PENDING_VERIFICATION' ||
+      rawVerifier.toLowerCase().includes('pending human verification') ||
+      rawVerifier.toLowerCase().includes('awaiting')
+    ) {
+      return 'Pending Human Verification';
+    }
     const isAiLabel =
       !rawVerifier ||
       rawVerifier.toLowerCase().includes('gemini vision ai ocr') ||
@@ -128,7 +135,7 @@ export const PollingUnitDetailPage: React.FC = () => {
       return isAiLabel ? user.name : rawVerifier;
     }
     if (isAiLabel) {
-      return 'Engr. Idris A.';
+      return 'Pending Human Verification';
     }
     return rawVerifier;
   })();
@@ -292,11 +299,25 @@ export const PollingUnitDetailPage: React.FC = () => {
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                 Verification Status
               </span>
-              <span className={`text-xs font-bold block ${pu.verificationStatus === 'VERIFIED' ? 'text-emerald-700' : 'text-amber-700'}`}>
-                {pu.verificationStatus.replace('_', ' ')}
+              <span
+                className={`text-xs font-bold block ${
+                  pu.verificationStatus === 'VERIFIED'
+                    ? 'text-emerald-700'
+                    : pu.verificationStatus === 'DISCREPANCY_FLAGGED'
+                    ? 'text-rose-700'
+                    : 'text-amber-700'
+                }`}
+              >
+                {pu.verificationStatus === 'PENDING_VERIFICATION'
+                  ? 'Pending Human Verification'
+                  : pu.verificationStatus.replace(/_/g, ' ')}
               </span>
               <span className="text-[11px] text-slate-500 block">
-                {sheet?.verifiedBy ? `By: ${resolvedVerifierName}` : 'Unsigned'}
+                {pu.verificationStatus === 'PENDING_VERIFICATION'
+                  ? 'Status: Awaiting Verification'
+                  : sheet?.verifiedBy
+                  ? `By: ${resolvedVerifierName}`
+                  : 'Unsigned'}
               </span>
             </div>
           </div>
@@ -316,20 +337,28 @@ export const PollingUnitDetailPage: React.FC = () => {
                   className={`p-4 rounded-lg border ${
                     sheet.arithmeticCheck.passed
                       ? 'bg-emerald-50/40 border-emerald-200 text-emerald-950'
-                      : 'bg-rose-50/40 border-rose-200 text-rose-950'
+                      : pu.verificationStatus === 'DISCREPANCY_FLAGGED'
+                      ? 'bg-rose-50/40 border-rose-200 text-rose-950'
+                      : 'bg-amber-50/50 border-amber-200 text-amber-950'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                       {sheet.arithmeticCheck.passed ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                      ) : (
+                      ) : pu.verificationStatus === 'DISCREPANCY_FLAGGED' ? (
                         <AlertTriangle className="w-4 h-4 text-rose-700" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 text-amber-700" />
                       )}
                       <span>Ballot Arithmetic Validation</span>
                     </span>
                     <span className="text-[11px] font-mono font-bold">
-                      {sheet.arithmeticCheck.passed ? 'PASSED' : 'DISCREPANCY DETECTED'}
+                      {sheet.arithmeticCheck.passed
+                        ? 'PASSED'
+                        : pu.verificationStatus === 'DISCREPANCY_FLAGGED'
+                        ? 'DISCREPANCY DETECTED'
+                        : 'PENDING HUMAN VERIFICATION'}
                     </span>
                   </div>
                   <p className="text-xs font-mono font-semibold text-slate-800">

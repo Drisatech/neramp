@@ -417,8 +417,8 @@ export const PartyPollingUnitDrilldownModal: React.FC<PartyDrilldownModalProps> 
                           <AlertTriangle className="w-3 h-3" /> Flagged
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">
-                          <Clock className="w-3 h-3" /> Transcribed
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                          <Clock className="w-3 h-3" /> Pending Human Verification
                         </span>
                       )}
                     </td>

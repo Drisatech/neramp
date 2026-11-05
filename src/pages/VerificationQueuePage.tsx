@@ -21,7 +21,7 @@ import { DisclaimerBanner } from '../components/DisclaimerBanner';
 export const VerificationQueuePage: React.FC = () => {
   const { selectedElectionId } = useElection();
   const [queue, setQueue] = useState<PollingUnit[]>([]);
-  const [filterType, setFilterType] = useState<'PENDING' | 'DISCREPANCY' | 'ALL'>('ALL');
+  const [filterType, setFilterType] = useState<'PENDING' | 'DISCREPANCY' | 'ALL'>('PENDING');
   const [isLoading, setIsLoading] = useState(true);
   const [isBatchOcrRunning, setIsBatchOcrRunning] = useState(false);
   const [batchOcrNotice, setBatchOcrNotice] = useState<string | null>(null);
@@ -33,7 +33,7 @@ export const VerificationQueuePage: React.FC = () => {
       const res = await fetchPollingUnits({
         electionId: selectedElectionId,
         uploadStatus: 'UPLOADED',
-        limit: 100,
+        limit: 500,
       });
       // Sort strictly by recently uploaded result time/date in INEC portal (most recent at the top)
       const sorted = [...(res.data || [])].sort((a, b) => {
@@ -87,14 +87,14 @@ export const VerificationQueuePage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Result Transcription Verification Queue
+              Awaiting Verification — Pending Human Verification Queue
             </h1>
             <span className="text-[11px] bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded border border-emerald-200">
               Arranged by Latest INEC Portal Upload
             </span>
           </div>
           <p className="text-xs text-slate-500">
-            Side-by-side verification workflow. Results are arranged with the most recently uploaded sheets in the INEC Results Portal at the top of the log.
+            All pulled & AI-transcribed Form EC8A sheets are published here as Pending Human Verification until reviewed and signed off by an authorized verifier.
           </p>
         </div>
 
@@ -126,20 +126,20 @@ export const VerificationQueuePage: React.FC = () => {
           {/* Filter Segmented Buttons */}
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md text-xs font-semibold">
             <button
-              onClick={() => setFilterType('ALL')}
-              className={`px-3 py-1.5 rounded transition-colors cursor-pointer ${
-                filterType === 'ALL' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All Uploaded Sheets
-            </button>
-            <button
               onClick={() => setFilterType('PENDING')}
               className={`px-3 py-1.5 rounded transition-colors cursor-pointer ${
                 filterType === 'PENDING' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Awaiting Review
+              Awaiting Verification ({queue.filter((p) => p.verificationStatus === 'PENDING_VERIFICATION').length})
+            </button>
+            <button
+              onClick={() => setFilterType('ALL')}
+              className={`px-3 py-1.5 rounded transition-colors cursor-pointer ${
+                filterType === 'ALL' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              All Uploaded ({queue.length})
             </button>
             <button
               onClick={() => setFilterType('DISCREPANCY')}
@@ -147,7 +147,7 @@ export const VerificationQueuePage: React.FC = () => {
                 filterType === 'DISCREPANCY' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Discrepancies Flagged
+              Discrepancies Flagged ({queue.filter((p) => p.verificationStatus === 'DISCREPANCY_FLAGGED').length})
             </button>
           </div>
         </div>
@@ -220,10 +220,12 @@ export const VerificationQueuePage: React.FC = () => {
                       ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                       : pu.verificationStatus === 'DISCREPANCY_FLAGGED'
                       ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                      : 'bg-sky-50 text-sky-800 border border-sky-200'
+                      : 'bg-amber-50 text-amber-800 border border-amber-200'
                   }`}
                 >
-                  {pu.verificationStatus.replace(/_/g, ' ')}
+                  {pu.verificationStatus === 'PENDING_VERIFICATION'
+                    ? 'Pending Human Verification'
+                    : pu.verificationStatus.replace(/_/g, ' ')}
                 </span>
 
                 <button
@@ -261,8 +263,10 @@ export const VerificationQueuePage: React.FC = () => {
                   <h3 className="text-base font-bold text-slate-900">
                     Form EC8A Result Sheet: {inspectingPu.code}
                   </h3>
-                  <span className="text-[10px] font-mono bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">
-                    {inspectingPu.verificationStatus.replace(/_/g, ' ')}
+                  <span className="text-[10px] font-mono bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-bold">
+                    {inspectingPu.verificationStatus === 'PENDING_VERIFICATION'
+                      ? 'Pending Human Verification'
+                      : inspectingPu.verificationStatus.replace(/_/g, ' ')}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 font-mono mt-0.5">

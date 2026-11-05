@@ -1,5 +1,21 @@
 [
   {
+    "id": "audit-1793891881772",
+    "timestamp": "2026-11-05T15:18:01.772Z",
+    "actor": "admin:purge_command",
+    "action": "PURGE_DEMO_FIXTURES_RESET_ZERO",
+    "target": "database_store",
+    "details": "All demo fixtures, results, and mock records purged. System reset to clean zero state."
+  },
+  {
+    "id": "audit-1793891881737",
+    "timestamp": "2026-11-05T15:18:01.737Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1001",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 49 new Polling Units uploaded (49 Form EC8A sheets transcribed), 0 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
     "id": "audit-1793890444469",
     "timestamp": "2026-11-05T14:54:04.469Z",
     "actor": "admin:purge_command",

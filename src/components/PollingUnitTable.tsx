@@ -54,9 +54,9 @@ export const PollingUnitTable: React.FC<Props> = ({ pollingUnits, isLoading }) =
         );
       case 'PENDING_VERIFICATION':
         return (
-          <span className="inline-flex items-center gap-1 text-sky-700 font-medium text-xs">
-            <Clock className="w-3.5 h-3.5 text-sky-600" />
-            Awaiting Verification
+          <span className="inline-flex items-center gap-1 text-amber-700 font-semibold text-xs">
+            <Clock className="w-3.5 h-3.5 text-amber-600" />
+            Pending Human Verification
           </span>
         );
       default:
