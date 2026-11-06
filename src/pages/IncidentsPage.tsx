@@ -35,14 +35,17 @@ import { useAuth } from '../context/AuthContext';
 
 export const IncidentsPage: React.FC = () => {
   const { selectedElectionId, states, selectedStateCode: globalStateCode } = useElection();
-  const { user, role, isSuperOrProjectAdmin } = useAuth();
-  const canReport =
-    isSuperOrProjectAdmin ||
-    role === 'REGISTERED_OBSERVER' ||
-    role === 'STATE_COORDINATOR' ||
-    role === 'LGA_COORDINATOR' ||
-    role === 'MONITORING_COORDINATOR' ||
-    true; // Allow field incident reporting from Incidents page
+  const { user, role, isAuthenticated, isSuperOrProjectAdmin } = useAuth();
+  const canManageIncidents =
+    isAuthenticated &&
+    role !== 'PUBLIC_USER' &&
+    (isSuperOrProjectAdmin ||
+      role === 'STATE_COORDINATOR' ||
+      role === 'LGA_COORDINATOR' ||
+      role === 'MONITORING_COORDINATOR' ||
+      role === 'RESULT_VERIFIER' ||
+      role === 'ELECTION_ANALYST' ||
+      role === 'REGISTERED_OBSERVER');
 
   const [incidents, setIncidents] = useState<IncidentReport[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -411,11 +414,16 @@ export const IncidentsPage: React.FC = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Verified Election Incident Reports
-          </h1>
-          <p className="text-xs text-slate-500">
-            Field reports submitted by authorized observers and certified by monitoring coordinators.
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+              Verified Election Incident Reports
+            </h1>
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
+              Certified Public Feed
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Field incident reports verified, approved, and published by NERAMP monitoring coordinators. Public visitors may view reports and download attached evidence files (Read-Only).
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -426,22 +434,14 @@ export const IncidentsPage: React.FC = () => {
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
           </button>
-          {canReport && (
-            <>
-              <button
-                onClick={() => setShowReportModal(true)}
-                className="px-3 py-1.5 bg-emerald-800 hover:bg-emerald-700 text-white rounded text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Report Field Incident</span>
-              </button>
-              <Link
-                to="/observer-portal"
-                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-bold transition-colors"
-              >
-                Observer Field Portal
-              </Link>
-            </>
+          {canManageIncidents && (
+            <Link
+              to="/observer-portal"
+              className="px-3 py-1.5 bg-emerald-800 hover:bg-emerald-700 text-white rounded text-xs font-bold flex items-center gap-1.5 transition-colors"
+            >
+              <Shield className="w-3.5 h-3.5" />
+              <span>Observer Field Portal (Submit &amp; Approve Reports)</span>
+            </Link>
           )}
         </div>
       </div>
@@ -467,100 +467,109 @@ export const IncidentsPage: React.FC = () => {
       {incidents.length === 0 && !isLoading ? (
         <div className="bg-white p-8 rounded-lg border border-slate-200 text-center space-y-2">
           <AlertOctagon className="w-8 h-8 text-slate-400 mx-auto" />
-          <div className="text-sm font-bold text-slate-800">No Incident Reports Logged for This Contest</div>
+          <div className="text-sm font-bold text-slate-800">No Verified &amp; Approved Incident Reports Published Yet</div>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Click "Report Field Incident" or use the Observer Field Portal to log a verified field incident with photographic or video evidence.
+            {canManageIncidents
+              ? 'Go to the Observer Field Portal to submit a field incident or review, verify, and approve pending incident reports for publication to this page.'
+              : 'Field incident reports submitted by accredited observers will appear here once verified and approved for publication by NERAMP monitoring administrators.'}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {incidents.map((inc) => (
-            <div key={inc.id} className="bg-white p-5 rounded-lg border border-slate-200 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <span className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                  <AlertOctagon className="w-3.5 h-3.5 text-amber-600" />
-                  <span>{inc.category.replace(/_/g, ' ')}</span>
-                </span>
-                <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                    inc.severity === 'HIGH' || inc.severity === 'CRITICAL'
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {inc.severity}
-                </span>
-              </div>
-
-              <p className="text-xs text-slate-700 leading-relaxed min-h-[48px]">{inc.description}</p>
-
-              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
-                <div className="flex items-center gap-1 text-slate-700 font-medium">
-                  <MapPin className="w-3 h-3 text-slate-400" />
-                  <span>
-                    {inc.lgaName}, {inc.stateName} {inc.pollingUnitCode ? `(${inc.pollingUnitCode})` : ''}
+            <div key={inc.id} className="bg-white p-5 rounded-lg border border-slate-200 shadow-2xs space-y-3 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                    <AlertOctagon className="w-3.5 h-3.5 text-amber-600" />
+                    <span>{inc.category.replace(/_/g, ' ')}</span>
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                      inc.severity === 'HIGH' || inc.severity === 'CRITICAL'
+                        ? 'bg-rose-100 text-rose-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {inc.severity}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-slate-400 font-mono">
-                  <span>Reported: {new Date(inc.reportedAt).toLocaleTimeString()} WAT</span>
-                  <span>Badge: {inc.observerBadge}</span>
+
+                <p className="text-xs text-slate-700 leading-relaxed min-h-[48px] whitespace-pre-line">{inc.description}</p>
+              </div>
+
+              <div className="space-y-2.5 pt-2">
+                <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                  <div className="flex items-center gap-1 text-slate-700 font-medium">
+                    <MapPin className="w-3 h-3 text-slate-400" />
+                    <span>
+                      {inc.lgaName}, {inc.stateName} {inc.pollingUnitCode ? `(${inc.pollingUnitCode})` : ''}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-400 font-mono">
+                    <span>Reported: {new Date(inc.reportedAt).toLocaleTimeString()} WAT</span>
+                    <span>Badge: {inc.observerBadge}</span>
+                  </div>
                 </div>
-              </div>
 
-              <div className="bg-slate-50 p-2 rounded text-[11px] flex items-center justify-between text-emerald-800 font-semibold border border-slate-200">
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Status: {inc.status.replace(/_/g, ' ')}</span>
-                </span>
-                <span className="text-slate-500 font-medium">
-                  Evidence: {inc.evidenceCount || 0} {inc.evidenceCount === 1 ? 'file' : 'files'}
-                </span>
-              </div>
+                <div className="bg-emerald-50/70 p-2 rounded text-[11px] flex items-center justify-between text-emerald-900 font-semibold border border-emerald-200">
+                  <span className="flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Verified &amp; Approved</span>
+                  </span>
+                  <span className="text-slate-600 font-medium">
+                    Evidence: {inc.evidenceCount || (inc.evidenceKey || inc.evidenceUrl || inc.evidenceFilename ? 1 : 0)}{' '}
+                    {(inc.evidenceCount || 1) === 1 ? 'file' : 'files'}
+                  </span>
+                </div>
 
-              {/* Management Actions Toolbar */}
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-xs">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setViewingIncident(inc)}
-                    className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                    title="View full report and inspect attached evidence"
-                  >
-                    <Eye className="w-3 h-3 text-emerald-400" />
-                    <span>View Full Report</span>
-                  </button>
-
-                  {(inc.evidenceCount > 0 || inc.evidenceKey || inc.evidenceUrl) && (
-                    <a
-                      href={`/api/v1/observer/incidents/${inc.id}/evidence?download=true`}
-                      className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded font-semibold text-[11px] flex items-center gap-1 transition-colors"
-                      title="Download attached evidence file"
+                {/* Actions Toolbar: Public Read & Evidence Download + Optional Admin Controls */}
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setViewingIncident(inc)}
+                      className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
+                      title="View full report and inspect attached evidence"
                     >
-                      <Download className="w-3 h-3" />
-                      <span>Evidence</span>
-                    </a>
-                  )}
-                </div>
+                      <Eye className="w-3 h-3 text-emerald-400" />
+                      <span>View Full Report</span>
+                    </button>
 
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenEditModal(inc)}
-                    className="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded font-semibold text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                    title="Reopen submitted report to make edits"
-                  >
-                    <Edit3 className="w-3 h-3" />
-                    <span>Edit / Reopen</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteIncident(inc.id)}
-                    disabled={isDeletingId === inc.id}
-                    className="p-1 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded transition-colors cursor-pointer disabled:opacity-50"
-                    title="Delete report"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                    {(inc.evidenceCount > 0 || inc.evidenceKey || inc.evidenceUrl || inc.evidenceFilename || inc.evidenceDataUrl) && (
+                      <a
+                        href={`/api/v1/observer/incidents/${inc.id}/evidence?download=true`}
+                        className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded font-semibold text-[11px] flex items-center gap-1 transition-colors"
+                        title="Download attached evidence file"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>Download Evidence</span>
+                      </a>
+                    )}
+                  </div>
+
+                  {canManageIncidents && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditModal(inc)}
+                        className="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded font-semibold text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Reopen submitted report to make edits"
+                      >
+                        <Edit3 className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteIncident(inc.id)}
+                        disabled={isDeletingId === inc.id}
+                        className="p-1 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded transition-colors cursor-pointer disabled:opacity-50"
+                        title="Delete report"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1043,30 +1052,51 @@ export const IncidentsPage: React.FC = () => {
               )}
             </div>
 
-            {/* Modal Footer Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => handleDeleteIncident(viewingIncident.id)}
-                className="px-3 py-1.5 border border-rose-300 text-rose-700 hover:bg-rose-50 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete Report</span>
-              </button>
+            {/* Verification & Certification Stamp */}
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs flex flex-wrap items-center justify-between gap-2 text-emerald-900">
+              <div className="flex items-center gap-1.5 font-bold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                <span>Certified &amp; Approved for Public Release</span>
+              </div>
+              {viewingIncident.verifiedBy && (
+                <span className="text-[11px] font-mono text-emerald-800">
+                  Verified by: {viewingIncident.verifiedBy}
+                </span>
+              )}
+            </div>
 
-              <div className="flex items-center gap-2">
+            {/* Modal Footer Controls: Read-Only for Public, Management Controls for Authorized Staff */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
+              {canManageIncidents ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    const inc = viewingIncident;
-                    setViewingIncident(null);
-                    handleOpenEditModal(inc);
-                  }}
-                  className="px-3 py-1.5 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  onClick={() => handleDeleteIncident(viewingIncident.id)}
+                  className="px-3 py-1.5 border border-rose-300 text-rose-700 hover:bg-rose-50 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Reopen &amp; Edit Report</span>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Report</span>
                 </button>
+              ) : (
+                <span className="text-[11px] text-slate-500 font-medium">
+                  Public Read-Only View · Evidence download enabled
+                </span>
+              )}
+
+              <div className="flex items-center gap-2">
+                {canManageIncidents && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const inc = viewingIncident;
+                      setViewingIncident(null);
+                      handleOpenEditModal(inc);
+                    }}
+                    className="px-3 py-1.5 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Reopen &amp; Edit Report</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setViewingIncident(null)}

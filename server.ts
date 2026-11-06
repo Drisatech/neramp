@@ -285,7 +285,7 @@ export interface IncidentReport {
   pollingUnitName?: string;
   reportedAt: string;
   description: string;
-  status: 'DRAFT' | 'SUBMITTED' | 'UNDER_REVIEW' | 'VERIFIED' | 'APPROVED_FOR_PUBLICATION' | 'REJECTED' | 'REOPENED' | string;
+  status: 'DRAFT' | 'SUBMITTED' | 'PENDING_VERIFICATION' | 'UNDER_REVIEW' | 'VERIFIED' | 'APPROVED_FOR_PUBLICATION' | 'REJECTED' | 'REOPENED' | string;
   severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   isPublished: boolean;
   evidenceCount: number;
@@ -296,6 +296,9 @@ export interface IncidentReport {
   evidenceSizeBytes?: number;
   evidenceMimeType?: string;
   evidenceDataUrl?: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  verificationNotes?: string;
   reopenedReason?: string;
   reopenedAt?: string;
   updatedAt?: string;
@@ -2887,16 +2890,32 @@ app.get(['/api/v1/elections/:electionId/published-discrepancies', '/api/v1/elect
   res.json({ data: filtered, total: filtered.length });
 });
 
-// Published Incidents (Observer Identity Protected)
+// Published Incidents (Public Read-Only Feed: only Admin/Staff Verified & Approved incidents)
 app.get('/api/v1/elections/:electionId/published-incidents', (req: Request, res: Response) => {
   const { electionId } = req.params;
   const published = INCIDENTS.filter(
-    (i) => (i.electionId === electionId || !i.electionId) && i.status !== 'REJECTED'
+    (i) =>
+      (i.electionId === electionId || !i.electionId) &&
+      i.status !== 'REJECTED' &&
+      i.isPublished === true &&
+      (i.status === 'APPROVED_FOR_PUBLICATION' || i.status === 'VERIFIED')
   ).map((inc) => ({
     ...inc,
     observerBadge: inc.observerBadge || 'OBS-SW-042',
   }));
   res.json({ data: published, total: published.length });
+});
+
+// All Incidents for Observer Field Portal & Admin/Staff Verification Queue
+app.get('/api/v1/elections/:electionId/all-incidents', (req: Request, res: Response) => {
+  const { electionId } = req.params;
+  const allForElection = INCIDENTS.filter(
+    (i) => (i.electionId === electionId || !i.electionId) && i.status !== 'REJECTED'
+  ).map((inc) => ({
+    ...inc,
+    observerBadge: inc.observerBadge || 'OBS-SW-042',
+  }));
+  res.json({ data: allForElection, total: allForElection.length });
 });
 
 // ==========================================
@@ -3355,9 +3374,9 @@ app.post('/api/v1/observer/incidents', (req: Request, res: Response) => {
     pollingUnitName: pollingUnitName || '',
     reportedAt: new Date().toISOString(),
     description: description || 'Observer field report submitted.',
-    status: 'VERIFIED',
+    status: 'PENDING_VERIFICATION',
     severity: severity || 'MEDIUM',
-    isPublished: true,
+    isPublished: false,
     evidenceCount: evidenceCount !== undefined ? Number(evidenceCount) : hasEvidence ? 1 : 0,
     evidenceKey: cleanEvidenceKey,
     evidenceFilename:
@@ -3377,14 +3396,63 @@ app.post('/api/v1/observer/incidents', (req: Request, res: Response) => {
     actor: `observer:${newIncident.observerBadge}`,
     action: 'SUBMIT_INCIDENT_REPORT',
     target: newIncident.id,
-    details: `Incident reported: ${newIncident.category} at ${newIncident.stateName} / ${newIncident.lgaName} (${newIncident.pollingUnitCode || 'LGA Level'}). Evidence files: ${newIncident.evidenceCount}.`,
+    details: `Incident reported: ${newIncident.category} at ${newIncident.stateName} / ${newIncident.lgaName} (${newIncident.pollingUnitCode || 'LGA Level'}). Status: PENDING_VERIFICATION. Evidence files: ${newIncident.evidenceCount}.`,
   });
 
   saveDatabaseToDisk(true);
 
   res.status(201).json({
     data: newIncident,
-    message: 'Incident report and attached evidence submitted and published.',
+    message: 'Incident report and attached evidence submitted for verification and approval.',
+  });
+});
+
+// Approve, Verify & Publish Incident Report to Public Incidents Page (from Observer Field Portal)
+app.post('/api/v1/observer/incidents/:id/approve-publish', (req: Request, res: Response) => {
+  const { id } = req.params;
+  const incident = INCIDENTS.find((i) => i.id === id);
+  if (!incident) {
+    res.status(404).json({ error: `Incident report '${id}' not found` });
+    return;
+  }
+
+  const { verificationNotes, verifierName, isPublished = true } = req.body || {};
+  const actorName =
+    verifierName ||
+    (req.headers['x-actor-name'] as string) ||
+    (req.headers['x-actor-email'] as string) ||
+    'Authorized Reviewing Officer';
+
+  incident.isPublished = Boolean(isPublished);
+  incident.status = incident.isPublished ? 'APPROVED_FOR_PUBLICATION' : 'PENDING_VERIFICATION';
+  if (incident.isPublished) {
+    incident.verifiedBy = actorName;
+    incident.verifiedAt = new Date().toISOString();
+  }
+  if (verificationNotes !== undefined) {
+    incident.verificationNotes = String(verificationNotes).trim();
+  }
+  incident.updatedAt = new Date().toISOString();
+  incident.updatedBy = actorName;
+
+  AUDIT_LOGS.unshift({
+    id: 'audit-' + Date.now(),
+    timestamp: new Date().toISOString(),
+    actor: actorName,
+    action: incident.isPublished ? 'APPROVE_AND_PUBLISH_INCIDENT' : 'UNPUBLISH_INCIDENT',
+    target: incident.id,
+    details: incident.isPublished
+      ? `Incident ${incident.id} verified, approved, and published to public Incidents page by ${actorName}.`
+      : `Incident ${incident.id} unpublished and returned to pending verification by ${actorName}.`,
+  });
+
+  saveDatabaseToDisk(true);
+
+  res.json({
+    data: incident,
+    message: incident.isPublished
+      ? `Incident report ${incident.id} has been verified, approved, and published to the public Incidents page.`
+      : `Incident report ${incident.id} has been returned to pending verification.`,
   });
 });
 
@@ -3645,7 +3713,26 @@ app.patch('/api/v1/observer/incidents/:id', (req: Request, res: Response) => {
   if (pollingUnitCode !== undefined) incident.pollingUnitCode = pollingUnitCode;
   if (pollingUnitName !== undefined) incident.pollingUnitName = pollingUnitName;
   if (description) incident.description = description;
-  if (status) incident.status = status;
+  if (status) {
+    incident.status = status;
+    if (status === 'APPROVED_FOR_PUBLICATION' || status === 'VERIFIED') {
+      incident.isPublished = true;
+      incident.verifiedBy =
+        incident.verifiedBy ||
+        (req.headers['x-actor-name'] as string) ||
+        (req.headers['x-actor-email'] as string) ||
+        'Authorized Reviewing Officer';
+      incident.verifiedAt = incident.verifiedAt || new Date().toISOString();
+    } else if (status === 'PENDING_VERIFICATION' || status === 'UNDER_REVIEW' || status === 'REJECTED') {
+      incident.isPublished = false;
+    }
+  }
+  if (req.body?.isPublished !== undefined) {
+    incident.isPublished = Boolean(req.body.isPublished);
+  }
+  if (req.body?.verificationNotes !== undefined) {
+    incident.verificationNotes = String(req.body.verificationNotes).trim();
+  }
   if (reopenedReason) {
     incident.reopenedReason = reopenedReason;
     incident.reopenedAt = new Date().toISOString();
@@ -3675,7 +3762,7 @@ app.patch('/api/v1/observer/incidents/:id', (req: Request, res: Response) => {
     actor: incident.updatedBy,
     action: 'EDIT_REOPEN_INCIDENT_REPORT',
     target: incident.id,
-    details: `Incident ${incident.id} updated/reopened. Status: ${incident.status}. Reason: ${reopenedReason || 'Observer amendment'}.`,
+    details: `Incident ${incident.id} updated/reopened. Status: ${incident.status}. Published: ${incident.isPublished}. Reason: ${reopenedReason || 'Observer amendment'}.`,
   });
 
   saveDatabaseToDisk(true);
@@ -8114,16 +8201,25 @@ app.patch('/api/v1/admin/observers/:id/verify-credentials', (req: Request, res: 
 
 app.patch('/api/v1/admin/incidents/:id/publish', (req: Request, res: Response) => {
   const { id } = req.params;
-  const { publishNotes } = req.body;
+  const { publishNotes } = req.body || {};
   const incident = INCIDENTS.find((i) => i.id === id);
   if (!incident) {
     res.status(404).json({ error: 'Incident not found' });
     return;
   }
 
+  const actorName =
+    (req.headers['x-actor-name'] as string) ||
+    (req.headers['x-actor-email'] as string) ||
+    'admin:publication_coordinator';
+
   incident.isPublished = true;
   incident.status = 'APPROVED_FOR_PUBLICATION';
-  if (publishNotes) incident.description += ` [Admin Note: ${publishNotes}]`;
+  incident.verifiedBy = actorName;
+  incident.verifiedAt = new Date().toISOString();
+  if (publishNotes) {
+    incident.verificationNotes = String(publishNotes).trim();
+  }
 
   // Protect observer identity: mask observer badge in public export
   const protectedBadge = incident.observerBadge ? `${incident.observerBadge.substring(0, 4)}***` : 'OBS-***';
@@ -8131,13 +8227,15 @@ app.patch('/api/v1/admin/incidents/:id/publish', (req: Request, res: Response) =
   AUDIT_LOGS.unshift({
     id: 'audit-' + Date.now(),
     timestamp: new Date().toISOString(),
-    actor: 'admin:publication_coordinator',
+    actor: actorName,
     action: 'PUBLISH_APPROVED_INCIDENT',
     target: incident.id,
-    details: `Incident ${incident.id} published to public dashboard. Observer identity protected (${protectedBadge}).`,
+    details: `Incident ${incident.id} published to public Incidents page. Observer identity protected (${protectedBadge}).`,
   });
 
-  res.json({ message: 'Incident approved and published to public dashboard', data: incident });
+  saveDatabaseToDisk(true);
+
+  res.json({ message: 'Incident approved and published to public Incidents page', data: incident });
 });
 
 // 5. Read-Only Audit Log Export with SHA-256 Integrity Checksum

@@ -150,6 +150,34 @@ export async function fetchPublishedIncidents(electionId: string): Promise<{ dat
   return res.json();
 }
 
+export async function fetchObserverIncidents(electionId: string): Promise<{ data: IncidentReport[]; total: number }> {
+  const res = await fetch(`${API_BASE}/elections/${electionId}/all-incidents`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error('Failed to fetch observer incidents');
+  return res.json();
+}
+
+export async function approveAndPublishIncident(
+  id: string,
+  payload?: {
+    verificationNotes?: string;
+    verifierName?: string;
+    isPublished?: boolean;
+  }
+): Promise<{ data: IncidentReport; message: string }> {
+  const res = await fetch(`${API_BASE}/observer/incidents/${encodeURIComponent(id)}/approve-publish`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || { isPublished: true }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to approve and publish incident report');
+  }
+  return res.json();
+}
+
 export async function submitIncidentReport(payload: {
   electionId?: string;
   category: string;
@@ -172,7 +200,7 @@ export async function submitIncidentReport(payload: {
 }) {
   const res = await fetch(`${API_BASE}/observer/incidents`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('Failed to submit incident report');
@@ -198,6 +226,8 @@ export async function updateIncidentReport(
     pollingUnitName?: string;
     description?: string;
     status?: string;
+    isPublished?: boolean;
+    verificationNotes?: string;
     reopenedReason?: string;
     evidenceKey?: string;
     evidenceFilename?: string;
@@ -210,7 +240,7 @@ export async function updateIncidentReport(
 ): Promise<{ data: IncidentReport; message: string }> {
   const res = await fetch(`${API_BASE}/observer/incidents/${encodeURIComponent(id)}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -223,6 +253,7 @@ export async function updateIncidentReport(
 export async function deleteIncidentReport(id: string): Promise<{ message: string; deletedId: string }> {
   const res = await fetch(`${API_BASE}/observer/incidents/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    headers: getAuthHeaders(),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

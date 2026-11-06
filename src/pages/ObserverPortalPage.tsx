@@ -27,14 +27,28 @@ import {
   uploadEvidenceFile,
   fetchLgas,
   fetchPollingUnits,
-  fetchPublishedIncidents,
+  fetchObserverIncidents,
+  approveAndPublishIncident,
 } from '../services/api';
 import { LGA, PollingUnit, IncidentReport } from '../types';
 import { DisclaimerBanner } from '../components/DisclaimerBanner';
 
 export const ObserverPortalPage: React.FC = () => {
-  const { user, role } = useAuth();
+  const { user, role, isAuthenticated } = useAuth();
   const { selectedElectionId, states, selectedStateCode: globalStateCode } = useElection();
+  const canReviewAndApprove =
+    isAuthenticated &&
+    role !== 'PUBLIC_USER' &&
+    [
+      'SUPER_ADMIN',
+      'PROJECT_ADMIN',
+      'STATE_COORDINATOR',
+      'LGA_COORDINATOR',
+      'MONITORING_COORDINATOR',
+      'RESULT_VERIFIER',
+      'ELECTION_ANALYST',
+      'REGISTERED_OBSERVER',
+    ].includes(role);
 
   const [category, setCategory] = useState('BVAS_MALFUNCTION');
   const [selectedStateCode, setSelectedStateCode] = useState<string>(globalStateCode || 'OSUN');
@@ -81,9 +95,12 @@ export const ObserverPortalPage: React.FC = () => {
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [editModalNotice, setEditModalNotice] = useState<string | null>(null);
 
-  // Full Incident Inspection Modal State
+  // Full Incident Inspection & Verification Modal State
   const [viewingIncident, setViewingIncident] = useState<IncidentReport | null>(null);
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
+  const [isApprovingId, setIsApprovingId] = useState<string | null>(null);
+  const [verificationNotes, setVerificationNotes] = useState<string>('');
+  const [filterTab, setFilterTab] = useState<'ALL' | 'PENDING' | 'PUBLISHED'>('ALL');
 
   // Sync default state when contest election changes
   useEffect(() => {
@@ -149,10 +166,10 @@ export const ObserverPortalPage: React.FC = () => {
     };
   }, [selectedElectionId, selectedStateCode, selectedLgaCode]);
 
-  // Load existing incidents for this election
+  // Load all observer incidents (pending & published) for this election
   const loadSubmittedIncidents = async () => {
     try {
-      const res = await fetchPublishedIncidents(selectedElectionId);
+      const res = await fetchObserverIncidents(selectedElectionId);
       setSubmittedIncidents(res.data || []);
     } catch (err) {
       console.error('Failed to load observer incidents:', err);
@@ -331,7 +348,7 @@ export const ObserverPortalPage: React.FC = () => {
       }
 
       setStatusMessage(
-        'Incident report and supporting evidence submitted successfully! It is now live in the Field Submissions & Incidents Feed.'
+        'Incident report and supporting evidence submitted! Status: Pending Verification. Review and approve it in the Field Incident Submissions queue on the left to publish it to the public Incidents page.'
       );
       setDescription('');
       setSelectedFile(null);
@@ -341,6 +358,33 @@ export const ObserverPortalPage: React.FC = () => {
       setErrorMessage(err.message || 'Submission failed. Please try again.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleApproveAndPublish = async (inc: IncidentReport, publishState = true, customNotes?: string) => {
+    try {
+      setIsApprovingId(inc.id);
+      setErrorMessage(null);
+      const res = await approveAndPublishIncident(inc.id, {
+        isPublished: publishState,
+        verificationNotes: customNotes !== undefined ? customNotes : verificationNotes.trim() || undefined,
+        verifierName: user?.name || user?.email || 'Authorized Reviewing Officer',
+      });
+
+      setSubmittedIncidents((prev) => prev.map((item) => (item.id === inc.id ? res.data : item)));
+      if (viewingIncident?.id === inc.id) {
+        setViewingIncident(res.data);
+      }
+      setVerificationNotes('');
+      setStatusMessage(
+        publishState
+          ? `Incident ${inc.id} verified, approved, and published to the public Incidents page!`
+          : `Incident ${inc.id} unpublished from the public Incidents page and returned to Pending Verification.`
+      );
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to update incident approval/publication status.');
+    } finally {
+      setIsApprovingId(null);
     }
   };
 
@@ -466,113 +510,207 @@ export const ObserverPortalPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Submitted Field Incidents & Polling Units in Selected LGA */}
         <div className="lg:col-span-5 space-y-4">
-          {/* Live Submitted Field Incidents Feed */}
+          {/* Live Submitted Field Incidents & Admin Verification Queue */}
           <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-2xs space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-                Recent Field Incident Submissions ({submittedIncidents.length})
-              </h3>
-              <Link to="/incidents" className="text-[11px] font-bold text-emerald-700 hover:underline">
-                Open Full Feed →
+              <div>
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                  Field Incident Review &amp; Approval Queue ({submittedIncidents.length})
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Review submitted reports, verify evidence, and publish to the public Incidents page.
+                </p>
+              </div>
+              <Link to="/incidents" className="text-[11px] font-bold text-emerald-700 hover:underline shrink-0">
+                Public Incidents Page →
               </Link>
             </div>
 
-            {submittedIncidents.length === 0 ? (
-              <div className="p-6 text-center bg-slate-50 rounded border border-slate-200 text-xs text-slate-500">
-                No field incidents submitted for this election yet. Fill out the form on the right to log an incident.
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-96 overflow-y-auto pr-1 text-xs">
-                {submittedIncidents.map((inc) => (
-                  <div key={inc.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2 hover:border-slate-300 transition-colors">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900 flex items-center gap-1.5">
-                        <AlertOctagon className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                        <span>{inc.category.replace(/_/g, ' ')}</span>
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {inc.status === 'REOPENED' && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200">
-                            REOPENED
-                          </span>
-                        )}
-                        <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            inc.severity === 'HIGH' || inc.severity === 'CRITICAL'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {inc.severity}
-                        </span>
-                      </div>
-                    </div>
+            {/* Filter Tabs: All / Pending Verification / Published */}
+            {(() => {
+              const isIncidentPublished = (inc: IncidentReport) =>
+                Boolean(inc.isPublished && (inc.status === 'APPROVED_FOR_PUBLICATION' || inc.status === 'VERIFIED'));
+              const pendingList = submittedIncidents.filter((inc) => !isIncidentPublished(inc));
+              const publishedList = submittedIncidents.filter((inc) => isIncidentPublished(inc));
+              const filteredList =
+                filterTab === 'PENDING'
+                  ? pendingList
+                  : filterTab === 'PUBLISHED'
+                  ? publishedList
+                  : submittedIncidents;
 
-                    <p className="text-slate-700 text-[11px] leading-relaxed whitespace-pre-line line-clamp-3">
-                      {inc.description}
-                    </p>
-
-                    <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1.5 border-t border-slate-200/70">
-                      <span className="font-medium text-slate-700 truncate max-w-[180px]">
-                        {inc.lgaName}, {inc.stateName} {inc.pollingUnitCode ? `• ${inc.pollingUnitCode}` : ''}
-                      </span>
-                      <span className="text-slate-500 font-mono">
-                        {new Date(inc.reportedAt).toLocaleTimeString()} WAT
-                      </span>
-                    </div>
-
-                    {/* Actions Toolbar: Inspect, Download Evidence, Reopen/Edit, Delete */}
-                    <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/50">
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setViewingIncident(inc)}
-                          className="px-2 py-1 bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-                          title="View full incident report details & evidence"
-                        >
-                          <Eye className="w-3 h-3 text-emerald-700" />
-                          <span>View Full</span>
-                        </button>
-
-                        {(inc.evidenceCount > 0 || inc.evidenceKey || inc.evidenceUrl) && (
-                          <a
-                            href={`/api/v1/observer/incidents/${inc.id}/evidence?download=true`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors"
-                            title="Download attached evidence file"
-                          >
-                            <Download className="w-3 h-3" />
-                            <span>Evidence</span>
-                          </a>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditModal(inc)}
-                          className="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-                          title="Reopen submitted incident report and make edits"
-                        >
-                          <Edit3 className="w-3 h-3" />
-                          <span>Edit / Reopen</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteIncident(inc.id)}
-                          disabled={isDeletingId === inc.id}
-                          className="p-1 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded transition-colors cursor-pointer disabled:opacity-50"
-                          title="Delete incident report"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
+              return (
+                <>
+                  <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setFilterTab('ALL')}
+                      className={`flex-1 py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                        filterTab === 'ALL'
+                          ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      All ({submittedIncidents.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterTab('PENDING')}
+                      className={`flex-1 py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                        filterTab === 'PENDING'
+                          ? 'bg-amber-600 text-white shadow-2xs font-bold'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Pending Review ({pendingList.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterTab('PUBLISHED')}
+                      className={`flex-1 py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                        filterTab === 'PUBLISHED'
+                          ? 'bg-emerald-700 text-white shadow-2xs font-bold'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Published ({publishedList.length})
+                    </button>
                   </div>
-                ))}
-              </div>
-            )}
+
+                  {filteredList.length === 0 ? (
+                    <div className="p-6 text-center bg-slate-50 rounded border border-slate-200 text-xs text-slate-500">
+                      {filterTab === 'PENDING'
+                        ? 'No incident reports are currently awaiting verification.'
+                        : filterTab === 'PUBLISHED'
+                        ? 'No incident reports have been approved and published yet.'
+                        : 'No field incidents submitted for this election yet. Fill out the form on the right to log an incident.'}
+                    </div>
+                  ) : (
+                    <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1 text-xs">
+                      {filteredList.map((inc) => {
+                        const isPublished = isIncidentPublished(inc);
+                        return (
+                          <div
+                            key={inc.id}
+                            className={`p-3 rounded-lg border space-y-2 transition-colors ${
+                              isPublished
+                                ? 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                                : 'bg-amber-50/40 border-amber-200 hover:border-amber-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                                <AlertOctagon className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                <span>{inc.category.replace(/_/g, ' ')}</span>
+                              </span>
+                              <div className="flex items-center gap-1 flex-wrap justify-end">
+                                {isPublished ? (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">
+                                    <CheckCircle2 className="w-2.5 h-2.5" />
+                                    <span>PUBLISHED</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                                    {inc.status === 'REOPENED' ? 'REOPENED · NEEDS APPROVAL' : 'PENDING VERIFICATION'}
+                                  </span>
+                                )}
+                                <span
+                                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                    inc.severity === 'HIGH' || inc.severity === 'CRITICAL'
+                                      ? 'bg-rose-100 text-rose-800'
+                                      : 'bg-slate-200 text-slate-800'
+                                  }`}
+                                >
+                                  {inc.severity}
+                                </span>
+                              </div>
+                            </div>
+
+                            <p className="text-slate-700 text-[11px] leading-relaxed whitespace-pre-line line-clamp-3">
+                              {inc.description}
+                            </p>
+
+                            <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1.5 border-t border-slate-200/70">
+                              <span className="font-medium text-slate-700 truncate max-w-[180px]">
+                                {inc.lgaName}, {inc.stateName} {inc.pollingUnitCode ? `• ${inc.pollingUnitCode}` : ''}
+                              </span>
+                              <span className="text-slate-500 font-mono">
+                                {new Date(inc.reportedAt).toLocaleTimeString()} WAT
+                              </span>
+                            </div>
+
+                            {/* Actions Toolbar: Review/Inspect, Approve & Publish, Download Evidence, Reopen/Edit, Delete */}
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-200/60">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setViewingIncident(inc);
+                                    setVerificationNotes(inc.verificationNotes || '');
+                                  }}
+                                  className="px-2 py-1 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                                  title="Review full incident report details, inspect evidence, and verify"
+                                >
+                                  <Eye className="w-3 h-3 text-emerald-700" />
+                                  <span>{isPublished ? 'View Full' : 'Review & Verify'}</span>
+                                </button>
+
+                                {canReviewAndApprove && !isPublished && (
+                                  <button
+                                    type="button"
+                                    disabled={isApprovingId === inc.id}
+                                    onClick={() => handleApproveAndPublish(inc, true)}
+                                    className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded text-[11px] font-bold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                                    title="Approve verified incident report and publish to public Incidents page"
+                                  >
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>{isApprovingId === inc.id ? 'Publishing...' : 'Approve & Publish'}</span>
+                                  </button>
+                                )}
+
+                                {(inc.evidenceCount > 0 || inc.evidenceKey || inc.evidenceUrl || inc.evidenceFilename || inc.evidenceDataUrl) && (
+                                  <a
+                                    href={`/api/v1/observer/incidents/${inc.id}/evidence?download=true`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                                    title="Download attached evidence file"
+                                  >
+                                    <Download className="w-3 h-3" />
+                                    <span>Evidence</span>
+                                  </a>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditModal(inc)}
+                                  className="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                                  title="Reopen submitted incident report and make edits"
+                                >
+                                  <Edit3 className="w-3 h-3" />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteIncident(inc.id)}
+                                  disabled={isDeletingId === inc.id}
+                                  className="p-1 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded transition-colors cursor-pointer disabled:opacity-50"
+                                  title="Delete incident report"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
 
           {/* Polling Units in Selected Jurisdiction */}
@@ -1087,6 +1225,107 @@ export const ObserverPortalPage: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {/* Admin / Approved Staff Verification & Publication Section */}
+            {canReviewAndApprove && (
+              <div
+                className={`p-4 rounded-lg border space-y-3 text-xs ${
+                  viewingIncident.isPublished &&
+                  (viewingIncident.status === 'APPROVED_FOR_PUBLICATION' || viewingIncident.status === 'VERIFIED')
+                    ? 'bg-emerald-50 border-emerald-300'
+                    : 'bg-amber-50 border-amber-300'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2
+                      className={`w-4 h-4 ${
+                        viewingIncident.isPublished &&
+                        (viewingIncident.status === 'APPROVED_FOR_PUBLICATION' || viewingIncident.status === 'VERIFIED')
+                          ? 'text-emerald-700'
+                          : 'text-amber-700'
+                      }`}
+                    />
+                    <span className="font-bold uppercase tracking-wide text-slate-900">
+                      {viewingIncident.isPublished &&
+                      (viewingIncident.status === 'APPROVED_FOR_PUBLICATION' || viewingIncident.status === 'VERIFIED')
+                        ? 'Verified, Approved & Published on Public Incidents Page'
+                        : 'Pending Admin / Staff Verification & Approval'}
+                    </span>
+                  </div>
+                  {viewingIncident.verifiedBy && (
+                    <span className="text-[11px] font-mono text-emerald-800">
+                      Approved by: {viewingIncident.verifiedBy}
+                    </span>
+                  )}
+                </div>
+
+                {!(
+                  viewingIncident.isPublished &&
+                  (viewingIncident.status === 'APPROVED_FOR_PUBLICATION' || viewingIncident.status === 'VERIFIED')
+                ) ? (
+                  <div className="space-y-2.5">
+                    <p className="text-slate-700">
+                      Inspect the incident details and attached evidence above. Once verified, click{' '}
+                      <strong>Verify, Approve &amp; Publish to Incidents Page</strong> to make this report publicly readable on the{' '}
+                      <strong>Incidents</strong> page.
+                    </p>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Verification / Approval Notes (Optional):
+                      </label>
+                      <input
+                        type="text"
+                        value={verificationNotes}
+                        onChange={(e) => setVerificationNotes(e.target.value)}
+                        placeholder="e.g. Verified against polling unit evidence and field coordinator confirmation"
+                        className="w-full bg-white border border-amber-300 rounded px-2.5 py-1.5 text-slate-900"
+                      />
+                    </div>
+                    <div className="flex items-center justify-end">
+                      <button
+                        type="button"
+                        disabled={isApprovingId === viewingIncident.id}
+                        onClick={() => handleApproveAndPublish(viewingIncident, true)}
+                        className="px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-md font-bold text-xs flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>
+                          {isApprovingId === viewingIncident.id
+                            ? 'Approving & Publishing...'
+                            : 'Verify, Approve & Publish to Incidents Page'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-emerald-900 space-y-0.5">
+                      <p>
+                        This incident report has been verified and is currently live on the public{' '}
+                        <Link to="/incidents" className="underline font-bold">
+                          Incidents Page
+                        </Link>
+                        .
+                      </p>
+                      {viewingIncident.verificationNotes && (
+                        <p className="text-[11px] text-emerald-800 italic">
+                          Note: &ldquo;{viewingIncident.verificationNotes}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isApprovingId === viewingIncident.id}
+                      onClick={() => handleApproveAndPublish(viewingIncident, false)}
+                      className="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Unpublish (Return to Pending)
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Modal Footer Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">

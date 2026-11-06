@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-11-06T11:47:29.618Z",
+  "savedAt": "2026-11-06T12:21:38.194Z",
   "recordCount": 0,
   "resultSheetsCount": 0,
   "elections": [
@@ -51,6 +51,35 @@
   "discrepancies": [],
   "incidents": [
     {
+      "id": "inc-003-8168",
+      "electionId": "elec-2026-gov-osun",
+      "category": "RESULT_SHEET_UNAVAILABLE",
+      "stateCode": "OSUN",
+      "stateName": "Osun",
+      "lgaCode": "EJIGBO",
+      "lgaName": "Ejigbo",
+      "pollingUnitCode": "29-10-04-013",
+      "pollingUnitName": "",
+      "reportedAt": "2026-11-06T12:21:38.168Z",
+      "description": "Test field report awaiting verification",
+      "status": "APPROVED_FOR_PUBLICATION",
+      "severity": "MEDIUM",
+      "isPublished": true,
+      "evidenceCount": 1,
+      "evidenceKey": "evidence/20261106122137_731960ac1126d9dc67100eeb.png",
+      "evidenceFilename": "approval_test.png",
+      "evidenceHash": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
+      "evidenceUrl": "/api/v1/evidence/file/evidence/20261106122137_731960ac1126d9dc67100eeb.png",
+      "evidenceMimeType": "image/png",
+      "evidenceDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "observerBadge": "OBS-NG-2026-8841",
+      "verifiedBy": "Engr. Idris A.",
+      "verifiedAt": "2026-11-06T12:21:38.193Z",
+      "verificationNotes": "Verified against field log",
+      "updatedAt": "2026-11-06T12:21:38.193Z",
+      "updatedBy": "Engr. Idris A."
+    },
+    {
       "id": "inc-002-9617",
       "electionId": "osun-gov-2026",
       "category": "RESULT_SHEET_UNAVAILABLE",
@@ -100,6 +129,22 @@
     }
   ],
   "auditLogs": [
+    {
+      "id": "audit-1793967698193",
+      "timestamp": "2026-11-06T12:21:38.193Z",
+      "actor": "Engr. Idris A.",
+      "action": "APPROVE_AND_PUBLISH_INCIDENT",
+      "target": "inc-003-8168",
+      "details": "Incident inc-003-8168 verified, approved, and published to public Incidents page by Engr. Idris A.."
+    },
+    {
+      "id": "audit-1793967698168",
+      "timestamp": "2026-11-06T12:21:38.168Z",
+      "actor": "observer:OBS-NG-2026-8841",
+      "action": "SUBMIT_INCIDENT_REPORT",
+      "target": "inc-003-8168",
+      "details": "Incident reported: RESULT_SHEET_UNAVAILABLE at Osun / Ejigbo (29-10-04-013). Status: PENDING_VERIFICATION. Evidence files: 1."
+    },
     {
       "id": "audit-1793965649617",
       "timestamp": "2026-11-06T11:47:29.617Z",

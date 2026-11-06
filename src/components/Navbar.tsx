@@ -139,7 +139,6 @@ export const Navbar: React.FC = () => {
       to: '/incidents',
       label: 'Incidents',
       icon: Shield,
-      roles: ['SUPER_ADMIN', 'PROJECT_ADMIN', 'STATE_COORDINATOR', 'LGA_COORDINATOR', 'MONITORING_COORDINATOR', 'REGISTERED_OBSERVER'],
     },
     {
       to: '/observer-portal',

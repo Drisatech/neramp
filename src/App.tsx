@@ -97,23 +97,8 @@ export function App() {
                     }
                   />
 
-                  <Route
-                    path="/incidents"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={[
-                          'SUPER_ADMIN',
-                          'PROJECT_ADMIN',
-                          'STATE_COORDINATOR',
-                          'LGA_COORDINATOR',
-                          'MONITORING_COORDINATOR',
-                          'REGISTERED_OBSERVER',
-                        ]}
-                      >
-                        <IncidentsPage />
-                      </ProtectedRoute>
-                    }
-                  />
+                  {/* Publicly Readable Verified Election Incident Reports */}
+                  <Route path="/incidents" element={<IncidentsPage />} />
 
                   {/* Role Protected Personnel Routes */}
                   <Route

@@ -198,7 +198,7 @@ export interface IncidentReport {
   pollingUnitName?: string;
   reportedAt: string;
   description: string;
-  status: 'DRAFT' | 'SUBMITTED' | 'UNDER_REVIEW' | 'VERIFIED' | 'APPROVED_FOR_PUBLICATION' | 'REJECTED' | 'REOPENED' | string;
+  status: 'DRAFT' | 'SUBMITTED' | 'PENDING_VERIFICATION' | 'UNDER_REVIEW' | 'VERIFIED' | 'APPROVED_FOR_PUBLICATION' | 'REJECTED' | 'REOPENED' | string;
   severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   isPublished: boolean;
   evidenceCount: number;
@@ -210,6 +210,9 @@ export interface IncidentReport {
   evidenceMimeType?: string;
   evidenceDataUrl?: string;
   observerBadge: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  verificationNotes?: string;
   reopenedAt?: string;
   reopenedReason?: string;
   updatedAt?: string;
