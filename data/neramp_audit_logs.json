@@ -1,5 +1,13 @@
 [
   {
+    "id": "audit-1793985128611",
+    "timestamp": "2026-11-06T17:12:08.611Z",
+    "actor": "admin:purge_command",
+    "action": "PURGE_DEMO_FIXTURES_RESET_ZERO",
+    "target": "database_store",
+    "details": "All demo fixtures, results, and mock records purged. System reset to clean zero state."
+  },
+  {
     "id": "audit-1793980889349",
     "timestamp": "2026-11-06T16:01:29.349Z",
     "actor": "admin:manual_trigger",
