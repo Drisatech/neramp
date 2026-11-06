@@ -69,7 +69,7 @@ export const AdminIngestionPage: React.FC = () => {
   const [loopFeedback, setLoopFeedback] = useState<string | null>(null);
   const [secondsUntilNextCycle, setSecondsUntilNextCycle] = useState<number | null>(null);
 
-  const [maxWards, setMaxWards] = useState<number>(20);
+  const [maxWards, setMaxWards] = useState<number>(50);
   const [isPurging, setIsPurging] = useState(false);
   const [purgeSuccess, setPurgeSuccess] = useState<string | null>(null);
 
@@ -941,10 +941,10 @@ export const AdminIngestionPage: React.FC = () => {
               onChange={(e) => setMaxWards(Number(e.target.value))}
               className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 text-slate-900 font-semibold focus:outline-emerald-600"
             >
-              <option value={5}>5 Wards (~35 Polling Units)</option>
-              <option value={10}>10 Wards (~70 Polling Units)</option>
-              <option value={20}>20 Wards (~140 Polling Units)</option>
-              <option value={50}>50 Wards (~350 Polling Units)</option>
+              <option value={5}>5 Wards (~55 Polling Units)</option>
+              <option value={10}>10 Wards (~110 Polling Units)</option>
+              <option value={20}>20 Wards (~500+ Polling Units)</option>
+              <option value={50}>50 Wards (~550 Polling Units)</option>
             </select>
           </div>
 

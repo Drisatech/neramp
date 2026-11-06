@@ -1,5 +1,93 @@
 [
   {
+    "id": "audit-1793980889349",
+    "timestamp": "2026-11-06T16:01:29.349Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1001",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 604 new Polling Units uploaded (603 Form EC8A sheets transcribed), 0 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793980889232",
+    "timestamp": "2026-11-06T16:01:29.232Z",
+    "actor": "admin:purge_command",
+    "action": "PURGE_DEMO_FIXTURES_RESET_ZERO",
+    "target": "database_store",
+    "details": "All demo fixtures, results, and mock records purged. System reset to clean zero state."
+  },
+  {
+    "id": "audit-1793980889074",
+    "timestamp": "2026-11-06T16:01:29.074Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1004",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 556 new Polling Units uploaded (2307 Form EC8A sheets transcribed), 1753 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793980888640",
+    "timestamp": "2026-11-06T16:01:28.640Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1003",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 555 new Polling Units uploaded (1751 Form EC8A sheets transcribed), 1198 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793980888277",
+    "timestamp": "2026-11-06T16:01:28.277Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1002",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 594 new Polling Units uploaded (1196 Form EC8A sheets transcribed), 604 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793980888028",
+    "timestamp": "2026-11-06T16:01:28.028Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1001",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 604 new Polling Units uploaded (603 Form EC8A sheets transcribed), 0 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793980887836",
+    "timestamp": "2026-11-06T16:01:27.836Z",
+    "actor": "admin:purge_command",
+    "action": "PURGE_DEMO_FIXTURES_RESET_ZERO",
+    "target": "database_store",
+    "details": "All demo fixtures, results, and mock records purged. System reset to clean zero state."
+  },
+  {
+    "id": "audit-1793980428934",
+    "timestamp": "2026-11-06T15:53:48.934Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1004",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 550 new Polling Units uploaded (2279 Form EC8A sheets transcribed), 1733 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793980428543",
+    "timestamp": "2026-11-06T15:53:48.543Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1003",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 550 new Polling Units uploaded (1731 Form EC8A sheets transcribed), 1185 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793980428164",
+    "timestamp": "2026-11-06T15:53:48.164Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1002",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 584 new Polling Units uploaded (1183 Form EC8A sheets transcribed), 603 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
+    "id": "audit-1793980427906",
+    "timestamp": "2026-11-06T15:53:47.906Z",
+    "actor": "admin:manual_trigger",
+    "action": "TRIGGER_INGESTION_JOB",
+    "target": "job-1001",
+    "details": "Manual batch ingestion executed for elec-2026-gov-osun. 604 new Polling Units uploaded (603 Form EC8A sheets transcribed), 0 duplicate records skipped, 0 altered results updated with version history."
+  },
+  {
     "id": "audit-1793967698193",
     "timestamp": "2026-11-06T12:21:38.193Z",
     "actor": "Engr. Idris A.",

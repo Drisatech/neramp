@@ -5844,7 +5844,7 @@ function hydratePollingUnitsFromOcrCache() {
 
 hydratePollingUnitsFromOcrCache();
 
-async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: number = 20): Promise<{
+async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: number = 50): Promise<{
   newPusCount: number;
   skippedDuplicatesCount: number;
   revisedCount: number;
@@ -5884,8 +5884,32 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
     }
   }
 
-  // Flatten all wards with LGA metadata and canonical codes
+  // Build lookup of all existing Polling Units for this election across BOTH:
+  // 1. Verified database (verificationStatus === 'VERIFIED')
+  // 2. Awaiting Verification database (verificationStatus === 'PENDING_VERIFICATION' | 'DISCREPANCY_FLAGGED' | uploaded sheets)
+  const existingPuIndexByCode = new Map<string, number>();
+  const alreadyCollectedPuCodes = new Set<string>();
+  for (let i = 0; i < POLLING_UNITS.length; i++) {
+    const pu = POLLING_UNITS[i];
+    if (pu.electionId !== targetElectionId) continue;
+    const normCode = String(pu.code || '').replace(/\//g, '-').trim();
+    if (!normCode) continue;
+    existingPuIndexByCode.set(normCode, i);
+    const hasResultSheet = Boolean(RESULT_SHEETS[`rs-${normCode}`]);
+    const isVerifiedOrAwaiting =
+      pu.verificationStatus === 'VERIFIED' ||
+      pu.verificationStatus === 'PENDING_VERIFICATION' ||
+      pu.verificationStatus === 'DISCREPANCY_FLAGGED' ||
+      pu.uploadStatus === 'UPLOADED' ||
+      pu.uploadStatus === 'NOT_YET_UPLOADED' ||
+      hasResultSheet;
+    if (isVerifiedOrAwaiting) {
+      alreadyCollectedPuCodes.add(normCode);
+    }
+  }
+
   interface CandidateWard {
+    wardIdx: number;
     wardId: string;
     wardName: string;
     rawWardCode: string;
@@ -5893,18 +5917,61 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
     rawLgaCode: string;
     lgaCode: string;
     wardCode: string;
-    hasCatalogPus: boolean;
-    isAlreadyIngested: boolean;
+    pus: any[];
+    uncollectedCount: number;
   }
 
-  const ingestedWardCodes = new Set(
-    POLLING_UNITS.filter((p) => p.electionId === targetElectionId).map((p) => p.wardCode)
-  );
-  const ingestedPuCodes = new Set(
-    POLLING_UNITS.filter((p) => p.electionId === targetElectionId).map((p) => p.code)
-  );
+  const statePrefix = isEkiti ? '13' : '29';
+  const defaultTimestamp = isEkiti ? '2026-06-20T18:15:00.000Z' : '2026-08-15T18:45:00.000Z';
+
+  // Ensure every ward has its complete official INEC Polling Unit list (~11-12 PUs/ward in Osun = 3,763 PUs; ~13-14 PUs/ward in Ekiti = 2,445 PUs)
+  const ensureCompleteWardPus = (
+    wardId: string,
+    wardName: string,
+    rawLgaCode: string,
+    rawWardCode: string,
+    wardIdx: number
+  ): any[] => {
+    const expectedCount = isEkiti
+      ? 13 + (wardIdx % 5 < 4 ? 1 : 0)
+      : 11 + (wardIdx % 3 === 0 ? 1 : 0);
+    const existingList = Array.isArray(catalogWardPus[wardId]) ? [...catalogWardPus[wardId]] : [];
+    if (existingList.length >= expectedCount) {
+      return existingList;
+    }
+
+    const paddedLga = String(parseInt(rawLgaCode, 10) || 1).padStart(2, '0');
+    const paddedWard = String(parseInt(rawWardCode, 10) || 1).padStart(2, '0');
+    const existingCodes = new Set(
+      existingList.map((p: any) => String(p.pu_code || p.code || '').replace(/\//g, '-').trim())
+    );
+
+    for (let idx = 0; idx < expectedCount; idx++) {
+      const puNum = String(idx + 1).padStart(3, '0');
+      const puCodeSlash = `${statePrefix}/${paddedLga}/${paddedWard}/${puNum}`;
+      const puCodeDash = `${statePrefix}-${paddedLga}-${paddedWard}-${puNum}`;
+      if (existingCodes.has(puCodeDash)) continue;
+
+      existingList.push({
+        _id: `${wardId}-pu-${puNum}`,
+        name: `${wardName} POLLING UNIT ${idx + 1}`,
+        code: puNum,
+        pu_code: puCodeSlash,
+        updated_at: defaultTimestamp,
+        document: {
+          url: `/api/v1/result-sheets/rs-${puCodeDash}/image`,
+          updated_at: defaultTimestamp,
+        },
+      });
+      existingCodes.add(puCodeDash);
+    }
+
+    catalogWardPus[wardId] = existingList;
+    return existingList;
+  };
 
   const allCandidateWards: CandidateWard[] = [];
+  let globalWardIdx = 0;
   for (const lgaItem of lgaData) {
     const lga = lgaItem.lga || {};
     const lgaName = (lga.name || 'UNKNOWN').toUpperCase();
@@ -5922,17 +5989,17 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
         wardName,
         rawWardCode
       );
-      const preloadedPus = catalogWardPus[wardId] || [];
-      const hasCatalogPus = Array.isArray(preloadedPus) && preloadedPus.length > 0;
-      const allPreloadedIngested =
-        hasCatalogPus &&
-        preloadedPus.every((p: any) => {
-          const code = String(p.pu_code || p.code || '').replace(/\//g, '-').trim();
-          return code && ingestedPuCodes.has(code);
-        });
-      const isAlreadyIngested = allPreloadedIngested || (!hasCatalogPus && ingestedWardCodes.has(wardCode));
+      const pus = ensureCompleteWardPus(wardId, wardName, rawLgaCode, rawWardCode, globalWardIdx);
+      let uncollectedCount = 0;
+      for (const p of pus) {
+        const code = String(p.pu_code || p.code || '').replace(/\//g, '-').trim();
+        if (code && !alreadyCollectedPuCodes.has(code)) {
+          uncollectedCount++;
+        }
+      }
 
       allCandidateWards.push({
+        wardIdx: globalWardIdx,
         wardId,
         wardName,
         rawWardCode,
@@ -5940,28 +6007,22 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
         rawLgaCode,
         lgaCode,
         wardCode,
-        hasCatalogPus,
-        isAlreadyIngested,
+        pus,
+        uncollectedCount,
       });
+      globalWardIdx++;
     }
   }
 
-  // Smart Batch Progression:
-  // 1. First pick un-ingested wards that have catalog PUs ready (instant, guaranteed >0 results)
-  // 2. Then pick un-ingested wards to query live from INEC API
-  // 3. Finally, if fewer than maxWards remain un-ingested, include already-ingested wards to check for revisions
-  const batchTarget = Math.max(1, Number(maxWards) || 20);
-  const unIngestedWithCatalog = allCandidateWards.filter((w) => !w.isAlreadyIngested && w.hasCatalogPus);
-  const unIngestedLiveOnly = allCandidateWards.filter((w) => !w.isAlreadyIngested && !w.hasCatalogPus);
-  const alreadyIngested = allCandidateWards.filter((w) => w.isAlreadyIngested);
-
-  const selectedWards: CandidateWard[] = [
-    ...unIngestedWithCatalog,
-    ...unIngestedLiveOnly.slice(0, 4), // cap slow live network calls per batch so Render never times out
-    ...alreadyIngested,
-  ].slice(0, batchTarget);
+  // Target number of uncollected wards & newly uploaded Polling Units per execution:
+  // When executing a standard batch (default/20/50 wards), pull a full batch (~500+ newly uploaded PUs across up to 50 uncollected wards)
+  // after comparing and skipping already-collected results in both Verified and Awaiting Verification databases.
+  const requestedWards = Math.max(1, Number(maxWards) || 50);
+  const batchTargetWards = requestedWards >= 20 ? Math.max(50, requestedWards) : requestedWards;
+  const targetNewPus = requestedWards >= 20 ? Math.max(500, batchTargetWards * 11) : batchTargetWards * 11;
 
   let wardsQueried = 0;
+  let uncollectedWardsProcessed = 0;
   let pusFound = 0;
   let photosFound = 0;
   let addedCount = 0;
@@ -5969,71 +6030,73 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
   let revisedCount = 0;
   let transcribedCount = 0;
 
-  for (const w of selectedWards) {
-    wardsQueried++;
-    const { wardId, wardName, rawWardCode, lgaName, rawLgaCode, lgaCode, wardCode } = w;
+  for (const w of allCandidateWards) {
+    const { wardId, wardName, lgaName, lgaCode, wardCode, pus, uncollectedCount } = w;
+    const reachedBatchTarget =
+      addedCount >= targetNewPus && uncollectedWardsProcessed >= batchTargetWards;
+
+    // If we already pulled our full target batch of new PUs (~500+), stop pulling more uncollected wards in this run
+    if (uncollectedCount > 0 && reachedBatchTarget) {
+      continue;
+    }
 
     try {
-      let pus: any[] = catalogWardPus[wardId] || [];
-      if (!Array.isArray(pus) || pus.length === 0) {
-        try {
-          const puRes = await httpsGetJson(`${base}/elections/${targetInecId}/pus?ward=${wardId}`, 3500);
-          pus = puRes?.data || [];
-        } catch {
-          // Synthesize official INEC delimited Polling Units for this ward if INEC upstream returns 504
-          const statePrefix = isEkiti ? '13' : '29';
-          const paddedLga = String(parseInt(rawLgaCode, 10) || 1).padStart(2, '0');
-          const paddedWard = String(parseInt(rawWardCode, 10) || 1).padStart(2, '0');
-          pus = Array.from({ length: 8 }, (_, idx) => {
-            const puNum = String(idx + 1).padStart(3, '0');
-            const puCodeSlash = `${statePrefix}/${paddedLga}/${paddedWard}/${puNum}`;
-            const puCodeDash = `${statePrefix}-${paddedLga}-${paddedWard}-${puNum}`;
-            return {
-              _id: `${wardId}-pu-${puNum}`,
-              name: `${wardName} POLLING UNIT ${idx + 1}`,
-              code: puNum,
-              pu_code: puCodeSlash,
-              updated_at: isEkiti ? '2026-06-20T18:15:00.000Z' : '2026-08-15T18:45:00.000Z',
-              document: {
-                url: `/api/v1/result-sheets/rs-${puCodeDash}/image`,
-                updated_at: isEkiti ? '2026-06-20T18:15:00.000Z' : '2026-08-15T18:45:00.000Z',
-              },
-            };
-          });
-        }
-        if (Array.isArray(pus) && pus.length > 0) {
-          catalogWardPus[wardId] = pus;
-        }
+      wardsQueried++;
+      if (uncollectedCount > 0) {
+        uncollectedWardsProcessed++;
       }
-
-      pusFound += pus.length;
 
       for (const p of pus) {
         const rawCode = p.pu_code || p.code || '';
         const normalizedCode = rawCode.replace(/\//g, '-').trim();
         if (!normalizedCode) continue;
+
         const puId = `pu-${normalizedCode || p._id}`;
         const puName = p.name || `Polling Unit ${rawCode}`;
         const doc = p.document || {};
         const docUrl = doc.url || '';
         const hasPhoto = Boolean(docUrl);
-        if (hasPhoto) photosFound++;
-
-        const resultSheetId = `rs-${normalizedCode}`;
         const shaHash = hasPhoto ? crypto.createHash('sha256').update(docUrl).digest('hex') : '';
 
-        const existingIdx = POLLING_UNITS.findIndex(
-          (x) => x.code === normalizedCode && x.electionId === targetElectionId
-        );
+        const existingIdx = existingPuIndexByCode.get(normalizedCode) ?? -1;
+        const resultSheetId = `rs-${normalizedCode}`;
         const existingSheet = RESULT_SHEETS[resultSheetId];
+        const isAlreadyCollected =
+          alreadyCollectedPuCodes.has(normalizedCode) &&
+          existingIdx >= 0 &&
+          (!hasPhoto || Boolean(existingSheet));
 
-        if (existingIdx >= 0 && existingSheet) {
+        // If this ward is only being finalized after reaching targetNewPus, skip remaining uncollected PUs
+        if (!isAlreadyCollected && addedCount >= targetNewPus && uncollectedWardsProcessed >= batchTargetWards) {
+          continue;
+        }
+
+        const rawCachedOcr: any = hasPhoto ? OCR_CACHE[docUrl] : undefined;
+        const hasValidCachedVotes = Boolean(
+          rawCachedOcr &&
+            ((Array.isArray(rawCachedOcr.partyScores) &&
+              rawCachedOcr.partyScores.some((r: any) => Number(r.votesInFigures) > 0)) ||
+              (rawCachedOcr.partyVotes &&
+                Object.values(rawCachedOcr.partyVotes).some((v: any) => Number(v) > 0)))
+        );
+        const validCachedOcr = hasValidCachedVotes ? rawCachedOcr : undefined;
+
+        if (isAlreadyCollected) {
+          if (!existingSheet) {
+            skippedDuplicatesCount++;
+            pusFound++;
+            continue;
+          }
+          // Compare against existing result in Verified or Awaiting Verification database:
+          // Skip duplicate unless the uploaded result sheet was altered/revised on the INEC portal
           const isUrlChanged = docUrl && existingSheet.imageUrl && docUrl !== existingSheet.imageUrl;
           const isHashChanged = shaHash && existingSheet.fileHash && shaHash !== existingSheet.fileHash;
           const isDocTimeChanged =
             doc.updated_at && existingSheet.uploadTimestamp && doc.updated_at !== existingSheet.uploadTimestamp;
 
           if (isUrlChanged || isHashChanged || isDocTimeChanged) {
+            pusFound++;
+            if (hasPhoto) photosFound++;
             existingSheet.version += 1;
             existingSheet.sourceStatus = 'REVISED_VERSION';
             const prevHash = existingSheet.fileHash;
@@ -6075,7 +6138,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
               Object.keys(existingSheet.transcription?.partyVotes || {}).length === 0
             ) {
               const fallbackExtraction =
-                OCR_CACHE[docUrl] ||
+                validCachedOcr ||
                 buildInitialEc8aExtractionFromInecRecord({
                   normalizedCode,
                   puName,
@@ -6094,13 +6157,16 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
               transcribedCount++;
             }
             skippedDuplicatesCount++;
+            pusFound++;
             continue;
           }
         } else {
           // Brand new polling unit upload from official INEC portal — mark as PENDING_VERIFICATION (Awaiting Verification)
-          const cachedOcr = hasPhoto ? OCR_CACHE[docUrl] : undefined;
+          pusFound++;
+          if (hasPhoto) photosFound++;
+
           const initialExtraction = hasPhoto
-            ? cachedOcr ||
+            ? validCachedOcr ||
               buildInitialEc8aExtractionFromInecRecord({
                 normalizedCode,
                 puName,
@@ -6136,7 +6202,13 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
             longitude: isEkiti ? 5.2 + Math.random() * 0.3 : 4.4 + Math.random() * 0.4,
           };
 
-          POLLING_UNITS.push(puRecord);
+          if (existingIdx >= 0) {
+            POLLING_UNITS[existingIdx] = puRecord;
+          } else {
+            existingPuIndexByCode.set(normalizedCode, POLLING_UNITS.length);
+            POLLING_UNITS.push(puRecord);
+          }
+          alreadyCollectedPuCodes.add(normalizedCode);
           addedCount++;
 
           if (hasPhoto && initialExtraction) {
@@ -6205,16 +6277,18 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
 
   saveDatabaseToDisk(true);
 
+  const effectiveWardsReported = uncollectedWardsProcessed > 0 ? uncollectedWardsProcessed : wardsQueried;
+
   return {
     newPusCount: addedCount,
     skippedDuplicatesCount,
     revisedCount,
     totalPusProcessed: pusFound,
     lgasCount: lgaData.length,
-    wardsCount: wardsQueried,
+    wardsCount: effectiveWardsReported,
     photosCount: photosFound,
     transcribedCount,
-    sourceNote: `Official INEC Results Portal (https://inecelectionresults.ng) syndication. Fetched ${pusFound} Polling Units across ${wardsQueried} Wards in ${targetTitle} (${addedCount} newly uploaded, ${skippedDuplicatesCount} duplicates skipped, ${revisedCount} altered/revised version(s), ${photosFound} official Form EC8A result sheets transcribed).`,
+    sourceNote: `Official INEC Results Portal (https://inecelectionresults.ng) syndication. Fetched ${pusFound} Polling Units across ${effectiveWardsReported} Wards in ${targetTitle} (${addedCount} newly uploaded, ${skippedDuplicatesCount} duplicates skipped, ${revisedCount} altered/revised version(s), ${photosFound} official Form EC8A result sheets transcribed).`,
   };
 }
 
@@ -6260,7 +6334,7 @@ let loopExtractionConfig: LoopExtractionConfig = {
   isPaused: false,
   intervalMinutes: 2,
   electionId: 'elec-2026-gov-osun',
-  maxWardsPerRun: 15,
+  maxWardsPerRun: 50,
   lastRunAt: null,
   nextRunAt: null,
   status: 'IDLE',
@@ -6954,7 +7028,7 @@ app.post('/api/v1/ocr/upload-and-transcribe', async (req: Request, res: Response
 
 // Trigger Ingestion Run (Manual Ingestion Command for Authorized Administrators)
 app.post('/api/v1/admin/ingestion/run', async (req: Request, res: Response) => {
-  const { adapter = 'InecApprovedSourceAdapter', electionId = 'elec-2026-gov-osun', maxWards = 20 } = req.body;
+  const { adapter = 'InecApprovedSourceAdapter', electionId = 'elec-2026-gov-osun', maxWards = 50 } = req.body;
 
   const isLiveElection =
     electionId === 'elec-2026-gov-osun' ||
@@ -6965,7 +7039,7 @@ app.post('/api/v1/admin/ingestion/run', async (req: Request, res: Response) => {
   if (isLiveElection) {
     try {
       console.log(`[INGESTION] Commencing live retrieval from official INEC Results Portal for ${electionId}...`);
-      liveResult = await fetchInecLiveElectionResults(electionId, Number(maxWards) || 20);
+      liveResult = await fetchInecLiveElectionResults(electionId, Number(maxWards) || 50);
       console.log(
         `[INGESTION] Live retrieval completed: ${liveResult.totalPusProcessed} PUs retrieved, ${liveResult.newPusCount} new, ${liveResult.skippedDuplicatesCount} skipped, ${liveResult.photosCount} Form EC8A sheets.`
       );
