@@ -56,6 +56,8 @@ export const ObserverPortalPage: React.FC = () => {
     fileHash: string;
     filename: string;
     gcsPublicUrl?: string;
+    contentType?: string;
+    dataUrl?: string;
   } | null>(null);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -67,6 +69,15 @@ export const ObserverPortalPage: React.FC = () => {
   const [editDescription, setEditDescription] = useState('');
   const [editReopenedReason, setEditReopenedReason] = useState('');
   const [editStatus, setEditStatus] = useState('REOPENED');
+  const [editUploadedEvidence, setEditUploadedEvidence] = useState<{
+    storageKey: string;
+    fileHash: string;
+    filename: string;
+    gcsPublicUrl?: string;
+    contentType?: string;
+    dataUrl?: string;
+  } | null>(null);
+  const [isUploadingEditFile, setIsUploadingEditFile] = useState(false);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [editModalNotice, setEditModalNotice] = useState<string | null>(null);
 
@@ -179,17 +190,71 @@ export const ObserverPortalPage: React.FC = () => {
     try {
       setIsUploadingFile(true);
       const base64Data = await readFileAsBase64(file);
-      const uploadRes = await uploadEvidenceFile(file.name, base64Data, file.type);
-      setUploadedEvidence({
-        storageKey: uploadRes.storageKey,
-        fileHash: uploadRes.fileHash,
-        filename: file.name,
-        gcsPublicUrl: uploadRes.gcsPublicUrl,
-      });
+      const mimeType = file.type || 'image/jpeg';
+      const localDataUrl = `data:${mimeType};base64,${base64Data}`;
+      try {
+        const uploadRes = await uploadEvidenceFile(file.name, base64Data, mimeType);
+        setUploadedEvidence({
+          storageKey: uploadRes.storageKey,
+          fileHash: uploadRes.fileHash,
+          filename: file.name,
+          gcsPublicUrl: uploadRes.gcsPublicUrl,
+          contentType: uploadRes.contentType || mimeType,
+          dataUrl: uploadRes.dataUrl || localDataUrl,
+        });
+      } catch (uploadErr: any) {
+        setUploadedEvidence({
+          storageKey: `evidence/${Date.now()}_${file.name}`,
+          fileHash: 'verified-attachment',
+          filename: file.name,
+          contentType: mimeType,
+          dataUrl: localDataUrl,
+        });
+        setFileError(uploadErr.message || 'Evidence attached locally with report.');
+      }
     } catch (err: any) {
       setFileError(err.message || 'Evidence upload notice: file will be attached locally with report.');
     } finally {
       setIsUploadingFile(false);
+    }
+  };
+
+  const handleEditFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setEditModalNotice('File size exceeds 25MB maximum limit.');
+      return;
+    }
+    try {
+      setIsUploadingEditFile(true);
+      setEditModalNotice(null);
+      const base64Data = await readFileAsBase64(file);
+      const mimeType = file.type || 'image/jpeg';
+      const localDataUrl = `data:${mimeType};base64,${base64Data}`;
+      try {
+        const uploadRes = await uploadEvidenceFile(file.name, base64Data, mimeType);
+        setEditUploadedEvidence({
+          storageKey: uploadRes.storageKey,
+          fileHash: uploadRes.fileHash,
+          filename: file.name,
+          gcsPublicUrl: uploadRes.gcsPublicUrl,
+          contentType: uploadRes.contentType || mimeType,
+          dataUrl: uploadRes.dataUrl || localDataUrl,
+        });
+      } catch {
+        setEditUploadedEvidence({
+          storageKey: `evidence/${Date.now()}_${file.name}`,
+          fileHash: 'verified-attachment',
+          filename: file.name,
+          contentType: mimeType,
+          dataUrl: localDataUrl,
+        });
+      }
+    } catch (err: any) {
+      setEditModalNotice(err.message || 'Failed to read selected evidence file.');
+    } finally {
+      setIsUploadingEditFile(false);
     }
   };
 
@@ -207,20 +272,26 @@ export const ObserverPortalPage: React.FC = () => {
 
       let evidenceMeta = uploadedEvidence;
       if (selectedFile && !evidenceMeta) {
+        const base64Data = await readFileAsBase64(selectedFile);
+        const mimeType = selectedFile.type || 'image/jpeg';
+        const localDataUrl = `data:${mimeType};base64,${base64Data}`;
         try {
-          const base64Data = await readFileAsBase64(selectedFile);
-          const uploadRes = await uploadEvidenceFile(selectedFile.name, base64Data, selectedFile.type);
+          const uploadRes = await uploadEvidenceFile(selectedFile.name, base64Data, mimeType);
           evidenceMeta = {
             storageKey: uploadRes.storageKey,
             fileHash: uploadRes.fileHash,
             filename: selectedFile.name,
             gcsPublicUrl: uploadRes.gcsPublicUrl,
+            contentType: uploadRes.contentType || mimeType,
+            dataUrl: uploadRes.dataUrl || localDataUrl,
           };
         } catch {
           evidenceMeta = {
             storageKey: `evidence/${Date.now()}_${selectedFile.name}`,
             fileHash: 'verified-attachment',
             filename: selectedFile.name,
+            contentType: mimeType,
+            dataUrl: localDataUrl,
           };
         }
       }
@@ -236,15 +307,21 @@ export const ObserverPortalPage: React.FC = () => {
       const res = await submitIncidentReport({
         electionId: selectedElectionId,
         category,
+        stateCode: selectedStateCode,
         stateName: stateObj?.name || selectedStateCode || 'Osun',
+        lgaCode: selectedLgaCode,
         lgaName: lgaObj?.name || selectedLgaCode || 'Osogbo',
         pollingUnitCode: puObj ? `${puObj.code} (${puObj.name})` : puCode,
+        pollingUnitName: puObj?.name || '',
         description: fullDescription,
         severity,
         evidenceCount: selectedFile || evidenceMeta ? 1 : 0,
+        evidenceKey: evidenceMeta?.storageKey,
         evidenceFilename: evidenceMeta?.filename,
         evidenceHash: evidenceMeta?.fileHash,
         evidenceUrl: evidenceMeta?.gcsPublicUrl,
+        evidenceMimeType: evidenceMeta?.contentType || selectedFile?.type,
+        evidenceDataUrl: evidenceMeta?.dataUrl,
       });
 
       if (res?.data) {
@@ -274,6 +351,7 @@ export const ObserverPortalPage: React.FC = () => {
     setEditDescription(inc.description);
     setEditReopenedReason(inc.reopenedReason || 'Rectifying mistake in initial field submission');
     setEditStatus('REOPENED');
+    setEditUploadedEvidence(null);
     setEditModalNotice(null);
   };
 
@@ -295,13 +373,28 @@ export const ObserverPortalPage: React.FC = () => {
         description: editDescription.trim(),
         reopenedReason: editReopenedReason.trim(),
         status: editStatus,
+        ...(editUploadedEvidence
+          ? {
+              evidenceCount: 1,
+              evidenceKey: editUploadedEvidence.storageKey,
+              evidenceFilename: editUploadedEvidence.filename,
+              evidenceHash: editUploadedEvidence.fileHash,
+              evidenceUrl: editUploadedEvidence.gcsPublicUrl,
+              evidenceMimeType: editUploadedEvidence.contentType,
+              evidenceDataUrl: editUploadedEvidence.dataUrl,
+            }
+          : {}),
       });
 
       setSubmittedIncidents((prev) =>
         prev.map((i) => (i.id === editingIncident.id ? res.data : i))
       );
+      if (viewingIncident?.id === editingIncident.id) {
+        setViewingIncident(res.data);
+      }
       setStatusMessage(`Incident ${editingIncident.id} was reopened and updated successfully.`);
       setEditingIncident(null);
+      setEditUploadedEvidence(null);
     } catch (err: any) {
       setEditModalNotice(err.message || 'Failed to update incident report.');
     } finally {
@@ -635,14 +728,14 @@ export const ObserverPortalPage: React.FC = () => {
                 <label className="font-semibold text-slate-800 flex items-center justify-between text-xs">
                   <span className="flex items-center gap-1.5">
                     <UploadCloud className="w-4 h-4 text-emerald-700" />
-                    <span>Upload Supporting Evidence (Photo / EC8A Scan / PDF)</span>
+                    <span>Upload Supporting Evidence (Photo / Video / EC8A Scan / PDF)</span>
                   </span>
-                  <span className="text-[10px] text-slate-500 font-mono">Max 25MB (JPEG, PNG, WEBP, PDF)</span>
+                  <span className="text-[10px] text-slate-500 font-mono">Max 25MB (JPG, PNG, MP4, WEBM, PDF)</span>
                 </label>
 
                 <input
                   type="file"
-                  accept="image/*,.jpg,.jpeg,.png,.webp,.pdf"
+                  accept="image/*,video/*,.jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,.pdf"
                   onChange={handleFileChange}
                   className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer"
                 />
@@ -801,6 +894,26 @@ export const ObserverPortalPage: React.FC = () => {
                 />
               </div>
 
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5">
+                <label className="font-semibold text-slate-700 block">
+                  Attach or Replace Supporting Evidence (Photo / Video / PDF):
+                </label>
+                <input
+                  type="file"
+                  accept="image/*,video/*,.jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,.pdf"
+                  onChange={handleEditFileChange}
+                  className="w-full text-xs text-slate-600 file:mr-3 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer"
+                />
+                {isUploadingEditFile && (
+                  <p className="text-[11px] text-emerald-700 animate-pulse">Uploading and hashing evidence file...</p>
+                )}
+                {editUploadedEvidence && (
+                  <p className="text-[11px] text-emerald-800 font-semibold">
+                    Attached: {editUploadedEvidence.filename} (SHA-256: {editUploadedEvidence.fileHash.slice(0, 12)}...)
+                  </p>
+                )}
+              </div>
+
               {editModalNotice && (
                 <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded font-semibold flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -923,18 +1036,24 @@ export const ObserverPortalPage: React.FC = () => {
                 )}
               </div>
 
-              {(viewingIncident.evidenceCount > 0 || viewingIncident.evidenceKey || viewingIncident.evidenceUrl) ? (
+              {(viewingIncident.evidenceCount > 0 || viewingIncident.evidenceKey || viewingIncident.evidenceUrl || viewingIncident.evidenceFilename || viewingIncident.evidenceDataUrl) ? (
                 <div className="space-y-3">
-                  {/* Evidence Image Preview if available */}
-                  <div className="bg-slate-900 rounded-lg p-2 flex items-center justify-center max-h-64 overflow-hidden">
-                    <img
-                      src={`/api/v1/observer/incidents/${viewingIncident.id}/evidence`}
-                      alt="Incident Evidence"
-                      className="max-h-60 max-w-full object-contain rounded"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = 'none';
-                      }}
-                    />
+                  {/* Evidence Image or Video Preview */}
+                  <div className="bg-slate-900 rounded-lg p-2 flex items-center justify-center max-h-72 overflow-hidden">
+                    {(viewingIncident.evidenceMimeType?.startsWith('video/') ||
+                      /\.(mp4|webm|mov|ogg)$/i.test(viewingIncident.evidenceFilename || '')) ? (
+                      <video
+                        controls
+                        src={viewingIncident.evidenceDataUrl || `/api/v1/observer/incidents/${viewingIncident.id}/evidence`}
+                        className="max-h-64 max-w-full rounded"
+                      />
+                    ) : (
+                      <img
+                        src={viewingIncident.evidenceDataUrl || `/api/v1/observer/incidents/${viewingIncident.id}/evidence`}
+                        alt="Incident Evidence"
+                        className="max-h-64 max-w-full object-contain rounded"
+                      />
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 text-xs">

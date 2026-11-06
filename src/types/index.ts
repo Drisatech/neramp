@@ -208,6 +208,7 @@ export interface IncidentReport {
   evidenceUrl?: string;
   evidenceSizeBytes?: number;
   evidenceMimeType?: string;
+  evidenceDataUrl?: string;
   observerBadge: string;
   reopenedAt?: string;
   reopenedReason?: string;

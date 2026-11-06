@@ -1,5 +1,53 @@
 [
   {
+    "id": "audit-1793965649617",
+    "timestamp": "2026-11-06T11:47:29.617Z",
+    "actor": "observer:OBS-NG-2026-8841",
+    "action": "SUBMIT_INCIDENT_REPORT",
+    "target": "inc-002-9617",
+    "details": "Incident reported: RESULT_SHEET_UNAVAILABLE at Osun / Ejigbo (29-10-04-013). Evidence files: 1."
+  },
+  {
+    "id": "audit-1793965649605",
+    "timestamp": "2026-11-06T11:47:29.605Z",
+    "actor": "observer:OBS-NG-2026-8841",
+    "action": "SUBMIT_INCIDENT_REPORT",
+    "target": "inc-001-9605",
+    "details": "Incident reported: RESULT_SHEET_UNAVAILABLE at Osun / Ejigbo (29-10-04-013). Evidence files: 1."
+  },
+  {
+    "id": "audit-1793965561751",
+    "timestamp": "2026-11-06T11:46:01.751Z",
+    "actor": "observer",
+    "action": "DELETE_INCIDENT_REPORT",
+    "target": "inc-002-1736",
+    "details": "Deleted incident report inc-002-1736 (RESULT_SHEET_UNAVAILABLE at Osun/Ejigbo)."
+  },
+  {
+    "id": "audit-1793965561747",
+    "timestamp": "2026-11-06T11:46:01.747Z",
+    "actor": "observer",
+    "action": "DELETE_INCIDENT_REPORT",
+    "target": "inc-001-1722",
+    "details": "Deleted incident report inc-001-1722 (RESULT_SHEET_UNAVAILABLE at Osun/Ejigbo)."
+  },
+  {
+    "id": "audit-1793965561736",
+    "timestamp": "2026-11-06T11:46:01.736Z",
+    "actor": "observer:OBS-NG-2026-8841",
+    "action": "SUBMIT_INCIDENT_REPORT",
+    "target": "inc-002-1736",
+    "details": "Incident reported: RESULT_SHEET_UNAVAILABLE at Osun / Ejigbo (29-10-04-013). Evidence files: 1."
+  },
+  {
+    "id": "audit-1793965561722",
+    "timestamp": "2026-11-06T11:46:01.722Z",
+    "actor": "observer:OBS-NG-2026-8841",
+    "action": "SUBMIT_INCIDENT_REPORT",
+    "target": "inc-001-1722",
+    "details": "Incident reported: RESULT_SHEET_UNAVAILABLE at Osun / Ejigbo (29-10-04-013). Evidence files: 1."
+  },
+  {
     "id": "audit-1793894190565",
     "timestamp": "2026-11-05T15:56:30.565Z",
     "actor": "admin:purge_command",

@@ -167,6 +167,8 @@ export async function submitIncidentReport(payload: {
   evidenceFilename?: string;
   evidenceHash?: string;
   evidenceUrl?: string;
+  evidenceMimeType?: string;
+  evidenceDataUrl?: string;
 }) {
   const res = await fetch(`${API_BASE}/observer/incidents`, {
     method: 'POST',
@@ -201,6 +203,8 @@ export async function updateIncidentReport(
     evidenceFilename?: string;
     evidenceHash?: string;
     evidenceUrl?: string;
+    evidenceMimeType?: string;
+    evidenceDataUrl?: string;
     evidenceCount?: number;
   }
 ): Promise<{ data: IncidentReport; message: string }> {
