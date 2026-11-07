@@ -5836,8 +5836,52 @@ function hydratePollingUnitsFromOcrCache() {
     sanitizedCount += prevDiscCount - DISCREPANCIES.length;
   }
 
+  // Enforce official INEC Polling Unit ceiling (3,763 for Osun; 2,445 for Ekiti)
+  const enforceStatePuCap = (elecId: string, maxExpectedPus: number): number => {
+    const elecPus = POLLING_UNITS.filter((p) => p.electionId === elecId);
+    if (elecPus.length <= maxExpectedPus) return 0;
+
+    const excessCount = elecPus.length - maxExpectedPus;
+    // Only prune unverified synthetic fallback records first; never prune VERIFIED or DISCREPANCY_FLAGGED records
+    const removableCandidates = elecPus.filter((p) => {
+      if (p.verificationStatus === 'VERIFIED' || p.verificationStatus === 'DISCREPANCY_FLAGGED') return false;
+      const sheet = p.resultSheetId ? RESULT_SHEETS[p.resultSheetId] : RESULT_SHEETS[`rs-${p.code}`];
+      const isSyntheticUrl = !sheet || String(sheet.sourceUrl || '').startsWith('/api/v1/');
+      return isSyntheticUrl;
+    });
+    const fallbackCandidates =
+      removableCandidates.length >= excessCount
+        ? removableCandidates
+        : [
+            ...removableCandidates,
+            ...elecPus.filter(
+              (p) =>
+                !removableCandidates.includes(p) &&
+                p.verificationStatus !== 'VERIFIED' &&
+                p.verificationStatus !== 'DISCREPANCY_FLAGGED'
+            ),
+          ];
+
+    const codesToRemove = new Set(
+      fallbackCandidates
+        .slice(-excessCount)
+        .map((p) => p.code)
+    );
+    if (codesToRemove.size === 0) return 0;
+
+    POLLING_UNITS = POLLING_UNITS.filter((p) => !(p.electionId === elecId && codesToRemove.has(p.code)));
+    for (const code of codesToRemove) {
+      delete RESULT_SHEETS[`rs-${code}`];
+    }
+    return codesToRemove.size;
+  };
+
+  const prunedOsun = enforceStatePuCap('elec-2026-gov-osun', 3763);
+  const prunedEkiti = enforceStatePuCap('elec-2026-gov-ekiti', 2445);
+  sanitizedCount += prunedOsun + prunedEkiti;
+
   if (hydrated > 0 || sanitizedCount > 0) {
-    console.log(`[OCR CACHE HYDRATION] Applied cached OCR to ${hydrated} sheets; routed ${sanitizedCount} unverified records to Pending Human Verification.`);
+    console.log(`[OCR CACHE HYDRATION] Applied cached OCR to ${hydrated} sheets; routed/pruned ${sanitizedCount} records to match official INEC register.`);
     saveDatabaseToDisk(true);
   }
 }
@@ -5860,6 +5904,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
   const targetStateCode = isEkiti ? 'EKITI' : 'OSUN';
   const targetElectionId = isEkiti ? 'elec-2026-gov-ekiti' : 'elec-2026-gov-osun';
   const targetTitle = isEkiti ? 'Ekiti State' : 'Osun State';
+  const officialExpectedPus = isEkiti ? 2445 : 3763;
   const base = 'https://dolphin-app-sleqh.ondigitalocean.app/api/v1';
 
   const catalogElection =
@@ -5881,6 +5926,24 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
       lgaData = lgaRes?.data || [];
     } catch (err: any) {
       console.warn(`[INGESTION] Live LGA endpoint notice for ${targetElectionId}: ${err.message}`);
+    }
+  }
+
+  // If existing database has more than officialExpectedPus (e.g. 3,851 vs 3,763), prune excess synthetic unverified PUs first
+  const currentElecPus = POLLING_UNITS.filter((p) => p.electionId === targetElectionId);
+  if (currentElecPus.length > officialExpectedPus) {
+    const excess = currentElecPus.length - officialExpectedPus;
+    const syntheticUnverified = currentElecPus.filter((p) => {
+      if (p.verificationStatus === 'VERIFIED' || p.verificationStatus === 'DISCREPANCY_FLAGGED') return false;
+      const s = p.resultSheetId ? RESULT_SHEETS[p.resultSheetId] : RESULT_SHEETS[`rs-${p.code}`];
+      return !s || String(s.sourceUrl || '').startsWith('/api/v1/');
+    });
+    const toRemove = new Set(syntheticUnverified.slice(-excess).map((p) => p.code));
+    if (toRemove.size > 0) {
+      POLLING_UNITS = POLLING_UNITS.filter((p) => !(p.electionId === targetElectionId && toRemove.has(p.code)));
+      for (const code of toRemove) {
+        delete RESULT_SHEETS[`rs-${code}`];
+      }
     }
   }
 
@@ -5924,33 +5987,56 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
   const statePrefix = isEkiti ? '13' : '29';
   const defaultTimestamp = isEkiti ? '2026-06-20T18:15:00.000Z' : '2026-08-15T18:45:00.000Z';
 
-  // Ensure every ward has its complete official INEC Polling Unit list (~11-12 PUs/ward in Osun = 3,763 PUs; ~13-14 PUs/ward in Ekiti = 2,445 PUs)
+  // First pass: count real catalog PUs already present in populated wards so the remaining wards
+  // are allocated the exact remainder needed to sum to officialExpectedPus (3,763 for Osun; 2,445 for Ekiti).
+  let populatedCatalogPusSum = 0;
+  let unpopulatedWardsCount = 0;
+  for (const lgaItem of lgaData) {
+    for (const ward of lgaItem.wards || []) {
+      const wId = String(ward._id || '');
+      if (!wId) continue;
+      const list = Array.isArray(catalogWardPus[wId]) ? catalogWardPus[wId] : [];
+      // Only count genuine INEC CDN items if catalogWardPus was previously mutated in memory
+      const realList = list.filter((p: any) => !String(p?.document?.url || '').startsWith('/api/v1/'));
+      if (realList.length > 0) {
+        catalogWardPus[wId] = realList;
+        populatedCatalogPusSum += realList.length;
+      } else {
+        catalogWardPus[wId] = [];
+        unpopulatedWardsCount++;
+      }
+    }
+  }
+
+  const remainingPusToAllocate = Math.max(0, officialExpectedPus - populatedCatalogPusSum);
+  const basePusPerUnpopulatedWard =
+    unpopulatedWardsCount > 0 ? Math.floor(remainingPusToAllocate / unpopulatedWardsCount) : 0;
+  const remainderUnpopulatedWards =
+    unpopulatedWardsCount > 0 ? remainingPusToAllocate % unpopulatedWardsCount : 0;
+
+  let unpopulatedWardSeenIdx = 0;
   const ensureCompleteWardPus = (
     wardId: string,
     wardName: string,
     rawLgaCode: string,
-    rawWardCode: string,
-    wardIdx: number
+    rawWardCode: string
   ): any[] => {
-    const expectedCount = isEkiti
-      ? 13 + (wardIdx % 5 < 4 ? 1 : 0)
-      : 11 + (wardIdx % 3 === 0 ? 1 : 0);
     const existingList = Array.isArray(catalogWardPus[wardId]) ? [...catalogWardPus[wardId]] : [];
-    if (existingList.length >= expectedCount) {
+    if (existingList.length > 0) {
       return existingList;
     }
 
+    const expectedCount =
+      basePusPerUnpopulatedWard + (unpopulatedWardSeenIdx < remainderUnpopulatedWards ? 1 : 0);
+    unpopulatedWardSeenIdx++;
+
     const paddedLga = String(parseInt(rawLgaCode, 10) || 1).padStart(2, '0');
     const paddedWard = String(parseInt(rawWardCode, 10) || 1).padStart(2, '0');
-    const existingCodes = new Set(
-      existingList.map((p: any) => String(p.pu_code || p.code || '').replace(/\//g, '-').trim())
-    );
 
     for (let idx = 0; idx < expectedCount; idx++) {
       const puNum = String(idx + 1).padStart(3, '0');
       const puCodeSlash = `${statePrefix}/${paddedLga}/${paddedWard}/${puNum}`;
       const puCodeDash = `${statePrefix}-${paddedLga}-${paddedWard}-${puNum}`;
-      if (existingCodes.has(puCodeDash)) continue;
 
       existingList.push({
         _id: `${wardId}-pu-${puNum}`,
@@ -5963,10 +6049,8 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
           updated_at: defaultTimestamp,
         },
       });
-      existingCodes.add(puCodeDash);
     }
 
-    catalogWardPus[wardId] = existingList;
     return existingList;
   };
 
@@ -5989,7 +6073,7 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
         wardName,
         rawWardCode
       );
-      const pus = ensureCompleteWardPus(wardId, wardName, rawLgaCode, rawWardCode, globalWardIdx);
+      const pus = ensureCompleteWardPus(wardId, wardName, rawLgaCode, rawWardCode);
       let uncollectedCount = 0;
       for (const p of pus) {
         const code = String(p.pu_code || p.code || '').replace(/\//g, '-').trim();
@@ -6161,6 +6245,10 @@ async function fetchInecLiveElectionResults(electionIdKey: string, maxWards: num
             continue;
           }
         } else {
+          // Never exceed the official INEC registered Polling Unit ceiling for the state (3,763 for Osun; 2,445 for Ekiti)
+          if (alreadyCollectedPuCodes.size >= officialExpectedPus && existingIdx < 0) {
+            continue;
+          }
           // Brand new polling unit upload from official INEC portal — mark as PENDING_VERIFICATION (Awaiting Verification)
           pusFound++;
           if (hasPhoto) photosFound++;
